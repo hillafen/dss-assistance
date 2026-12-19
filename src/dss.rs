@@ -99,6 +99,15 @@ pub fn appliquer() {
     }
     crate::common::appliquer_reglages_dss(imposes, true);
 
+    if !est_technicien() {
+        // Réception seule : le client ne peut pas se connecter à un autre PC. L'inversion
+        // des rôles lancée par le technicien pendant une session reste possible.
+        config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("conn-type".to_owned(), "incoming".to_owned());
+    }
+
     let mut integres = config::BUILTIN_SETTINGS.write().unwrap();
     integres.insert("dss-variante".to_owned(), variante().to_owned());
     for cle in MASQUES_TOUS {
