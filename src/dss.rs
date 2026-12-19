@@ -32,7 +32,20 @@ const MASQUES_CLIENT: &[&str] = &[
     "allow-multi-edge-toolbar-dock",
     "allow-ask-for-note",
     "allow-sync-clipboard-between-sessions",
+    // Onglet Sécurité
+    "enable-terminal",
+    "enable-remote-printer",
+    "enable-privacy-mode",
+    "direct-server",
+    "share-rdp",
+    "whitelist",
+    "id-whitelist",
+    "2fa",
 ];
+
+/// Version client : seuls les PC du technicien (ID « dss-tech01 », « dss-tech02 »…) peuvent se connecter.
+/// Attention : l'ID est déclaré par le PC qui se connecte, ce n'est pas une preuve d'identité.
+const LISTE_BLANCHE_ID: &str = "dss-tech*";
 
 /// Réglages masqués dans les deux versions.
 const MASQUES_TOUS: &[&str] = &[
@@ -52,6 +65,12 @@ pub fn appliquer() {
             // Enregistrement automatique désactivé (données personnelles).
             "allow-auto-record-incoming": "N",
             "allow-auto-record-outgoing": "N",
+            // Onglet Sécurité
+            "enable-camera": "N",
+            "enable-lan-discovery": "N",
+            "temporary-password-length": "8",
+            "allow-auto-disconnect": "Y",
+            "auto-disconnect-timeout": "15",
         }),
         false,
     );
@@ -66,6 +85,13 @@ pub fn appliquer() {
             m.insert("enable-ipv6-punch".into(), json!("N"));
             m.insert("enable-webrtc".into(), json!("N"));
             m.insert("allow-ask-for-note".into(), json!("N"));
+            m.insert("enable-terminal".into(), json!("N"));
+            m.insert("enable-remote-printer".into(), json!("N"));
+            m.insert("enable-privacy-mode".into(), json!("N"));
+            m.insert("direct-server".into(), json!("N"));
+            m.insert("allow-hide-cm".into(), json!("N"));
+            m.insert("whitelist".into(), json!(""));
+            m.insert("id-whitelist".into(), json!(LISTE_BLANCHE_ID));
         }
     }
     crate::common::appliquer_reglages_dss(imposes, true);
@@ -79,6 +105,7 @@ pub fn appliquer() {
         for cle in MASQUES_CLIENT {
             integres.insert(format!("dss-masquer-{cle}"), "Y".to_owned());
         }
+        integres.insert("disable-change-id".to_owned(), "Y".to_owned());
     }
 }
 
@@ -248,6 +275,167 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Les combinaisons de touches réglées sont envoyées au PC distant au lieu d'être utilisées par le programme. Utile si un raccourci gêne sur le PC distant.",
             "Die belegten Tastenkombinationen werden an den entfernten PC weitergeleitet, statt vom Programm verwendet zu werden. Nützlich bei Konflikten.",
             "The bound key combinations are sent to the remote PC instead of being used by the program. Useful when a shortcut clashes with the remote.",
+        ),
+        // ----- Onglet Sécurité -----
+        "Permissions" => (
+            "Ce que la personne connectée à ce PC a le droit de faire. « Accès complet » et « Partage d'écran » remplacent les cases ci-dessous ; « Personnalisé » les applique.",
+            "Was die mit diesem PC verbundene Person tun darf. „Vollzugriff“ und „Bildschirmfreigabe“ ersetzen die Kästchen unten; „Benutzerdefiniert“ wendet sie an.",
+            "What the person connected to this PC is allowed to do. \"Full access\" and \"Screen share\" override the boxes below; \"Custom\" uses them.",
+        ),
+        "Enable keyboard/mouse" => (
+            "Autorise la personne connectée à utiliser le clavier et la souris de ce PC. Décoché, elle peut seulement regarder l'écran.",
+            "Erlaubt der verbundenen Person, Tastatur und Maus dieses PCs zu benutzen. Deaktiviert kann sie nur zusehen.",
+            "Lets the connected person use this PC's keyboard and mouse. Unticked, they can only watch the screen.",
+        ),
+        "Enable remote printer" => (
+            "Permet d'imprimer depuis la session vers l'imprimante de l'autre PC. Inutile pour un dépannage.",
+            "Ermöglicht, aus der Sitzung auf dem Drucker des anderen PCs zu drucken. Für die Fernwartung nicht nötig.",
+            "Lets the session print to the other PC's printer. Not needed for remote support.",
+        ),
+        "Enable clipboard" => (
+            "Permet de copier-coller du texte et des images entre ce PC et celui du technicien.",
+            "Ermöglicht Kopieren und Einfügen von Text und Bildern zwischen diesem PC und dem des Technikers.",
+            "Allows copying and pasting text and pictures between this PC and the technician's.",
+        ),
+        "Enable file transfer" => (
+            "Permet d'échanger des fichiers avec ce PC (par exemple pour envoyer un pilote ou récupérer un fichier).",
+            "Ermöglicht den Dateiaustausch mit diesem PC (z. B. um einen Treiber zu senden oder eine Datei abzuholen).",
+            "Allows exchanging files with this PC (for example to send a driver or fetch a file).",
+        ),
+        "Enable audio" => (
+            "Le son de ce PC est transmis pendant la session. Utile pour dépanner un problème de son.",
+            "Der Ton dieses PCs wird während der Sitzung übertragen. Hilfreich bei Tonproblemen.",
+            "This PC's sound is sent during the session. Useful when fixing a sound problem.",
+        ),
+        "Enable camera" => (
+            "Permet à la personne connectée de voir la webcam de ce PC. Décoché par défaut pour protéger votre vie privée.",
+            "Erlaubt der verbundenen Person, die Webcam dieses PCs zu sehen. Standardmäßig aus, zum Schutz Ihrer Privatsphäre.",
+            "Lets the connected person see this PC's webcam. Off by default to protect your privacy.",
+        ),
+        "Enable terminal" => (
+            "Permet de lancer des commandes sur ce PC sans que cela s'affiche à l'écran. Réservé au technicien.",
+            "Erlaubt, Befehle auf diesem PC auszuführen, ohne dass sie auf dem Bildschirm erscheinen. Nur für Techniker.",
+            "Allows running commands on this PC without them showing on screen. For technicians only.",
+        ),
+        "Enable TCP tunneling" => (
+            "Permet d'atteindre, à travers ce PC, un appareil de votre réseau (box, NAS, Raspberry Pi…) pour le dépanner.",
+            "Ermöglicht, über diesen PC ein Gerät in Ihrem Netzwerk (Router, NAS, Raspberry Pi …) zu erreichen, um es zu warten.",
+            "Lets the technician reach a device on your network (router, NAS, Raspberry Pi…) through this PC to fix it.",
+        ),
+        "Enable remote restart" => (
+            "Permet de redémarrer ce PC pendant la session ; la connexion reprend ensuite automatiquement.",
+            "Erlaubt, diesen PC während der Sitzung neu zu starten; die Verbindung wird danach automatisch fortgesetzt.",
+            "Allows restarting this PC during the session; the connection then resumes automatically.",
+        ),
+        "Enable recording session" => (
+            "Permet à la personne connectée d'enregistrer la session en vidéo sur son propre PC.",
+            "Erlaubt der verbundenen Person, die Sitzung auf ihrem eigenen PC als Video aufzuzeichnen.",
+            "Lets the connected person record the session as a video on their own PC.",
+        ),
+        "Enable blocking user input" => (
+            "Permet au technicien de bloquer votre clavier et votre souris pendant une opération délicate, pour éviter une fausse manœuvre.",
+            "Erlaubt dem Techniker, Ihre Tastatur und Maus während eines heiklen Vorgangs zu sperren, um Fehlbedienungen zu vermeiden.",
+            "Lets the technician lock your keyboard and mouse during a delicate operation, to avoid mistakes.",
+        ),
+        "Enable privacy mode" => (
+            "Rendrait votre écran noir pendant que le technicien travaille. Désactivé : vous voyez toujours ce qui est fait.",
+            "Würde Ihren Bildschirm schwarz schalten, während der Techniker arbeitet. Deaktiviert: Sie sehen immer, was gemacht wird.",
+            "Would turn your screen black while the technician works. Off: you always see what is being done.",
+        ),
+        "Enable remote configuration modification" => (
+            "Autorise la personne connectée à changer ces réglages à distance. Décoché : vous gardez la main sur vos réglages.",
+            "Erlaubt der verbundenen Person, diese Einstellungen aus der Ferne zu ändern. Deaktiviert: Sie behalten die Kontrolle.",
+            "Lets the connected person change these settings remotely. Unticked: you stay in control of your settings.",
+        ),
+        "Password" => (
+            "Comment une connexion à ce PC est acceptée : avec un mot de passe, par un clic de votre part sur « Accepter », ou les deux.",
+            "Wie eine Verbindung zu diesem PC angenommen wird: mit einem Passwort, durch Ihren Klick auf „Annehmen“ oder beides.",
+            "How a connection to this PC is accepted: with a password, by you clicking \"Accept\", or either.",
+        ),
+        "use-temporary-password" => (
+            "Un nouveau mot de passe est créé à chaque session. Vous le donnez au technicien quand il vous le demande.",
+            "Für jede Sitzung wird ein neues Passwort erzeugt. Sie geben es dem Techniker, wenn er danach fragt.",
+            "A new password is created for each session. You give it to the technician when asked.",
+        ),
+        "use-permanent-password" => (
+            "Un mot de passe fixe, choisi par vous, qui permet une connexion même en votre absence. À ne donner qu'à votre technicien.",
+            "Ein festes, von Ihnen gewähltes Passwort, das eine Verbindung auch in Ihrer Abwesenheit erlaubt. Nur Ihrem Techniker geben.",
+            "A fixed password you choose, which allows a connection even when you are away. Give it only to your technician.",
+        ),
+        "use-both-passwords" => (
+            "Le mot de passe à usage unique et le mot de passe permanent fonctionnent tous les deux.",
+            "Sowohl das Einmalpasswort als auch das dauerhafte Passwort funktionieren.",
+            "Both the one-time password and the permanent password work.",
+        ),
+        "Numeric one-time password" => (
+            "Le mot de passe à usage unique ne contient que des chiffres : plus facile à dicter, mais moins sûr.",
+            "Das Einmalpasswort enthält nur Ziffern: leichter zu diktieren, aber weniger sicher.",
+            "The one-time password contains digits only: easier to read out, but less secure.",
+        ),
+        "2FA" => (
+            "Double authentification : en plus du mot de passe, un code à 6 chiffres de votre téléphone est demandé à chaque connexion.",
+            "Zwei-Faktor-Authentifizierung: Zusätzlich zum Passwort wird bei jeder Verbindung ein 6-stelliger Code von Ihrem Telefon verlangt.",
+            "Two-factor authentication: on top of the password, a 6-digit code from your phone is required for each connection.",
+        ),
+        "Enable trusted devices" => (
+            "Les PC déjà validés par la double authentification n'ont plus besoin du code pendant un certain temps.",
+            "Bereits per Zwei-Faktor bestätigte PCs brauchen den Code für eine gewisse Zeit nicht mehr.",
+            "PCs already approved with two-factor authentication don't need the code again for a while.",
+        ),
+        "ID" => (
+            "Numéro qui identifie ce PC auprès du serveur DSS-Informatique. Le changer casse le suivi de ce PC.",
+            "Nummer, die diesen PC beim Server von DSS-Informatique identifiziert. Eine Änderung unterbricht die Zuordnung dieses PCs.",
+            "Number that identifies this PC on the DSS-Informatique server. Changing it breaks the tracking of this PC.",
+        ),
+        "Security" => (
+            "Réglages qui limitent qui peut se connecter à ce PC, et comment.",
+            "Einstellungen, die festlegen, wer sich mit diesem PC verbinden darf und wie.",
+            "Settings that limit who can connect to this PC, and how.",
+        ),
+        "Enable RDP session sharing" => (
+            "Permet de partager une session Bureau à distance Windows (RDP) ouverte sur ce PC. Usage avancé.",
+            "Ermöglicht, eine auf diesem PC geöffnete Windows-Remotedesktopsitzung (RDP) freizugeben. Für Fortgeschrittene.",
+            "Allows sharing a Windows Remote Desktop (RDP) session open on this PC. Advanced use.",
+        ),
+        "Deny LAN discovery" => (
+            "Ce PC n'apparaît pas aux autres PC équipés du programme sur le même réseau local. À décocher si le technicien en a besoin.",
+            "Dieser PC ist für andere PCs mit dem Programm im selben lokalen Netzwerk unsichtbar. Deaktivieren, wenn der Techniker es braucht.",
+            "This PC is hidden from other PCs running the program on the same local network. Untick it if the technician needs it.",
+        ),
+        "Enable direct IP access" => (
+            "Accepte les connexions directes par adresse IP, sans passer par le serveur DSS-Informatique. À laisser décoché.",
+            "Akzeptiert direkte Verbindungen über die IP-Adresse, ohne den Server von DSS-Informatique. Deaktiviert lassen.",
+            "Accepts direct connections by IP address, without the DSS-Informatique server. Leave it unticked.",
+        ),
+        "Use IP Whitelisting" => (
+            "N'accepte les connexions que depuis certaines adresses IP. Peu pratique quand l'adresse du technicien change.",
+            "Akzeptiert Verbindungen nur von bestimmten IP-Adressen. Unpraktisch, wenn sich die Adresse des Technikers ändert.",
+            "Only accepts connections from certain IP addresses. Impractical when the technician's address changes.",
+        ),
+        "Use ID whitelisting" => (
+            "N'accepte les connexions que depuis certains ID. Le joker * est permis (exemple : dss-tech*).",
+            "Akzeptiert Verbindungen nur von bestimmten IDs. Der Platzhalter * ist erlaubt (Beispiel: dss-tech*).",
+            "Only accepts connections from certain IDs. The * wildcard is allowed (example: dss-tech*).",
+        ),
+        "auto_disconnect_option_tip" => (
+            "Coupe automatiquement la session si la personne connectée ne fait plus rien pendant le temps indiqué.",
+            "Trennt die Sitzung automatisch, wenn die verbundene Person für die angegebene Zeit nichts mehr tut.",
+            "Ends the session automatically if the connected person does nothing for the time set.",
+        ),
+        "keep-awake-during-incoming-sessions-label" => (
+            "Empêche ce PC de se mettre en veille pendant qu'une personne y est connectée.",
+            "Verhindert, dass dieser PC in den Ruhezustand geht, während jemand verbunden ist.",
+            "Stops this PC from going to sleep while someone is connected to it.",
+        ),
+        "allow-only-conn-window-open-tip" => (
+            "Les connexions ne sont acceptées que si la fenêtre du programme est ouverte. Empêche toute connexion en votre absence.",
+            "Verbindungen werden nur angenommen, wenn das Programmfenster geöffnet ist. Verhindert Verbindungen in Ihrer Abwesenheit.",
+            "Connections are accepted only while the program window is open. Prevents any connection while you are away.",
+        ),
+        "Unlock with PIN" => (
+            "Un code PIN, plutôt que le compte administrateur Windows, protège l'accès à ces réglages.",
+            "Eine PIN statt des Windows-Administratorkontos schützt den Zugang zu diesen Einstellungen.",
+            "A PIN, instead of the Windows administrator account, protects access to these settings.",
         ),
         _ => return None,
     })

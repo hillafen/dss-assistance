@@ -1047,7 +1047,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               child: Column(children: [
                 permissions(context),
                 password(context),
-                _Card(title: '2FA', children: [tfa()]),
+                if (!_dssMasque('2fa'))
+                  _Card(title: '2FA', children: [tfa()]),
                 if (!isChangeIdDisabled())
                   _Card(title: 'ID', children: [changeId()]),
                 more(context),
@@ -1326,6 +1327,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     value: value,
                     groupValue: currentValue,
                     label: value,
+                    dssAideCle: passwordKeys[passwordValues.indexOf(value)],
                     onChanged: locked
                         ? null
                         : ((value) async {
@@ -1403,7 +1405,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   translate('Numeric one-time password'),
                   style: TextStyle(
                       color: disabledTextColor(context, isNumOPTChangable)),
-                ))
+                )),
+                ..._dssAideLigne('Numeric one-time password'),
               ],
             )),
             onTap: isNumOPTChangable
@@ -1462,12 +1465,12 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
   Widget more(BuildContext context) {
     bool enabled = !locked;
     return _Card(title: 'Security', children: [
-      shareRdp(context, enabled),
+      if (!_dssMasque('share-rdp')) shareRdp(context, enabled),
       _OptionCheckBox(context, 'Deny LAN discovery', 'enable-lan-discovery',
           reverse: true, enabled: enabled),
       ...directIp(context),
-      whitelist(),
-      idWhitelist(),
+      if (!_dssMasque(kOptionWhitelist)) whitelist(),
+      if (!_dssMasque(kOptionIdWhitelist)) idWhitelist(),
       ...autoDisconnect(context),
       _OptionCheckBox(context, 'keep-awake-during-incoming-sessions-label',
           kOptionKeepAwakeDuringIncomingSessions,
@@ -1500,7 +1503,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 child: Text(translate('Enable RDP session sharing'),
                     style:
                         TextStyle(color: disabledTextColor(context, enabled))),
-              )
+              ),
+              ..._dssAideLigne('Enable RDP session sharing'),
             ],
           ).marginOnly(left: _kCheckBoxLeftMargin),
           onTap: enabled ? () => onChanged(!value) : null),
@@ -1610,7 +1614,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     translate('Use IP Whitelisting'),
                     style:
                         TextStyle(color: disabledTextColor(context, enabled)),
-                  ))
+                  )),
+                  ..._dssAideLigne('Use IP Whitelisting'),
                 ],
               )),
         ),
@@ -1659,7 +1664,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     child: Text(
                   translate('Use ID whitelisting'),
                   style: TextStyle(color: disabledTextColor(context, enabled)),
-                ))
+                )),
+                ..._dssAideLigne('Use ID whitelisting'),
               ],
             )),
       ),
@@ -1794,7 +1800,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   child: Text(
                 translate('Unlock with PIN'),
                 style: TextStyle(color: disabledTextColor(context, enabled)),
-              ))
+              )),
+              ..._dssAideLigne('Unlock with PIN'),
             ],
           )),
       onTap: enabled
@@ -2766,6 +2773,11 @@ Widget? _dssAide(String label) {
   return _DssBulleAide(texte: texte);
 }
 
+List<Widget> _dssAideLigne(String label) {
+  final aide = _dssAide(label);
+  return aide == null ? const [] : [aide];
+}
+
 class _DssBulleAide extends StatelessWidget {
   final String texte;
   const _DssBulleAide({required this.texte});
@@ -2902,7 +2914,8 @@ Widget _Radio<T>(BuildContext context,
     required T groupValue,
     required String label,
     required Function(T value)? onChanged,
-    bool autoNewLine = true}) {
+    bool autoNewLine = true,
+    String? dssAideCle}) {
   final onChange2 = onChanged != null
       ? (T? value) {
           if (value != null) {
@@ -2922,6 +2935,7 @@ Widget _Radio<T>(BuildContext context,
                       color: disabledTextColor(context, onChange2 != null)))
               .marginOnly(left: 5),
         ),
+        ..._dssAideLigne(dssAideCle ?? label),
       ],
     ).marginOnly(left: _kRadioLeftMargin),
     onTap: () => onChange2?.call(value),
