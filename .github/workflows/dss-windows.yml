@@ -246,6 +246,8 @@ jobs:
           cd res/msi
           python preprocess.py --arp -d ../../rustdesk --app-name "$DSS_APP_NAME" --manufacturer "DSS-Informatique" \
             --custom-arp '{"Contact": {"msi": "ARPCONTACT", "v": "https://dss-informatique.fr/"}, "HelpLink": {"msi": "ARPHELPLINK", "v": "https://dss-informatique.fr/"}, "ReadMe": {"msi": "ARPREADME", "v": "https://github.com/hillafen/dss-assistance"}}'
+          # Contrat DSS (FR, DE, EN) à la place du texte RustDesk renommé par preprocess.py.
+          python ../../.github/dss/msi/contrat-rtf.py ../../res/dss Package/License.rtf
 
       - name: Build msi
         run: |

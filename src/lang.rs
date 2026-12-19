@@ -301,7 +301,9 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         s
     };
     if let Some(v) = crate::dss::traduction(&lang, &name) {
-        return replace(&v);
+        // Textes DSS : « RustDesk » y désigne le logiciel d'origine (licence, crédits),
+        // il ne doit pas être remplacé par le nom de l'application.
+        return v.to_owned();
     }
     if let Some(v) = m.get(&name as &str) {
         if !v.is_empty() {

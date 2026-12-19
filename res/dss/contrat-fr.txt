@@ -1,0 +1,28 @@
+Merci de lire ce contrat en entier. En cliquant sur « J’accepte », vous en acceptez les termes.
+
+1. Qui fournit le logiciel
+DSS-Assistance est fourni par DSS-Informatique, dépannage informatique, entreprise individuelle de Sébastien Dos Santos, 2C rue du Kammerfelsen, 57960 Soucht, France, SIRET 512 631 615 00055, RCS Sarreguemines, ci-après « DSS-Informatique ». Contact : contact@dss-informatique.fr, 06 23 60 64 59.
+
+2. Licence
+DSS-Assistance est basé sur RustDesk, un logiciel libre publié sous la licence GNU Affero General Public License version 3 (AGPL-3.0). Vous pouvez l’utiliser, le copier, le modifier et le redistribuer selon les termes de cette licence, que ce contrat ne restreint pas. Le code source est disponible à l’adresse https://github.com/hillafen/dss-assistance. RustDesk est © Purslane Tech Pte. Ltd. et ses contributeurs.
+
+3. À quoi sert le logiciel
+DSS-Assistance permet à un technicien de DSS-Informatique de voir et d’utiliser votre ordinateur à distance, à votre demande, pour le dépanner. Personne ne peut s’y connecter sans votre identifiant (ID) et votre mot de passe, ou sans votre accord donné à l’écran. Le logiciel n’utilise que des mots de passe temporaires, affichés sur votre écran : il ne permet aucun accès permanent à votre ordinateur. Vous pouvez mettre fin à une session à tout moment en fermant la fenêtre de connexion, et désinstaller le logiciel quand vous le souhaitez.
+
+4. Vos engagements
+Ne communiquez votre ID et votre mot de passe qu’à DSS-Informatique. DSS-Informatique ne vous contactera jamais de lui-même pour prendre la main sur votre ordinateur : si quelqu’un vous le demande en se présentant comme DSS-Informatique sans que vous l’ayez sollicité, refusez et appelez-nous. Avant une session, fermez les documents que vous ne souhaitez pas montrer.
+
+5. Pendant une intervention
+Selon les autorisations réglées sur votre ordinateur, le technicien peut voir votre écran, utiliser le clavier et la souris, copier-coller, échanger des fichiers, entendre le son de l’ordinateur et le redémarrer. La webcam n’est pas accessible par défaut. Les sessions ne sont pas enregistrées par défaut ; tout enregistrement se fait avec votre accord.
+
+6. Données personnelles
+Pour fonctionner, le logiciel échange avec le serveur de DSS-Informatique, situé en France. Ce serveur conserve l’ID de votre ordinateur, son adresse IP et sa date d’inscription. L’image et le contenu des sessions sont chiffrés de bout en bout : le serveur ne peut pas les lire et ne les conserve pas. Ces données servent uniquement à fournir l’assistance et sont conservées 3 ans après la dernière intervention, puis supprimées automatiquement. Vous disposez d’un droit d’accès, de rectification, d’effacement et d’opposition, en écrivant à contact@dss-informatique.fr. Vous pouvez aussi saisir la CNIL (www.cnil.fr). Détails : https://dss-informatique.fr/politique-de-confidentialite/.
+
+7. Garantie et responsabilité
+Le logiciel est fourni « en l’état », sans garantie, dans les limites prévues par la licence AGPL et par la loi. Les interventions réalisées par DSS-Informatique relèvent de ses conditions de prestation et de ses conditions générales de vente (https://dss-informatique.fr/conditions-d-intervention/). Rien dans ce contrat ne limite les garanties légales dont vous bénéficiez en tant que consommateur.
+
+8. Droit applicable
+Ce contrat est soumis au droit français, sans préjudice des règles protectrices du pays où vous résidez si vous êtes un consommateur. En cas de litige, écrivez d’abord à contact@dss-informatique.fr. À défaut d’accord, vous pouvez saisir gratuitement le médiateur de la consommation CM2C, 49 rue de Ponthieu, 75008 Paris, www.cm2c.net.
+
+9. Acceptation
+En cliquant sur « J’accepte », vous confirmez avoir lu et accepté ce contrat. Si vous le refusez, le logiciel ne s’installe pas ou se ferme.

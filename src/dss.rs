@@ -135,6 +135,8 @@ pub fn appliquer() {
         // Mot de passe permanent : ni choix, ni bouton, ni modification possible.
         integres.insert("disable-change-permanent-password".to_owned(), "Y".to_owned());
         integres.insert("dss-masquer-permanent-password".to_owned(), "Y".to_owned());
+        // Contrat à lire en entier et accepter au premier lancement.
+        integres.insert("dss-contrat-version".to_owned(), CONTRAT_VERSION.to_owned());
         // Onglet Imprimante masqué chez le client.
         integres.insert("hide-remote-printer-settings".to_owned(), "Y".to_owned());
     }
@@ -728,13 +730,47 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Die Fernwartung von DSS-Informatique",
             "Remote support by DSS-Informatique",
         ),
+        // ----- Contrat de licence (1er lancement de la version client) -----
+        "contrat" => (CONTRAT_FR, CONTRAT_DE, CONTRAT_EN),
+        "contrat-titre" => (
+            "Contrat de licence et conditions d'utilisation de DSS-Assistance",
+            "Lizenzvertrag und Nutzungsbedingungen von DSS-Assistance",
+            "DSS-Assistance licence agreement and terms of use",
+        ),
+        "contrat-consigne" => (
+            "Faites défiler le contrat jusqu'en bas pour pouvoir l'accepter.",
+            "Scrollen Sie bis zum Ende des Vertrags, um ihn akzeptieren zu können.",
+            "Scroll to the end of the agreement to be able to accept it.",
+        ),
+        "contrat-accepter" => ("J’accepte", "Ich stimme zu", "I accept"),
+        "contrat-refuser" => (
+            "Je refuse (quitter)",
+            "Ich lehne ab (beenden)",
+            "I refuse (quit)",
+        ),
         _ => return None,
     })
 }
 
+/// Version du contrat : à augmenter quand le texte change, pour le faire accepter à nouveau.
+pub const CONTRAT_VERSION: &str = "1";
+const CONTRAT_FR: &str = include_str!("../res/dss/contrat-fr.txt");
+const CONTRAT_DE: &str = include_str!("../res/dss/contrat-de.txt");
+const CONTRAT_EN: &str = include_str!("../res/dss/contrat-en.txt");
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contrat_dans_les_trois_langues() {
+        for (lang, debut) in [("fr", "Merci de lire"), ("de", "Bitte lesen"), ("it", "Please read")] {
+            let t = traduction(lang, "dss-texte:contrat").unwrap();
+            assert!(t.starts_with(debut));
+            assert!(t.contains("9. "));
+            assert!(!t.contains('['), "champ à compléter dans le contrat {lang}");
+        }
+    }
 
     #[test]
     fn langue_de_la_bulle() {
