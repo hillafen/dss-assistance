@@ -74,6 +74,8 @@ pub fn appliquer() {
             "temporary-password-length": "8",
             "allow-auto-disconnect": "Y",
             "auto-disconnect-timeout": "15",
+            // Onglet Affichage : image adaptée à la taille de la fenêtre.
+            "view-style": "adaptive",
         }),
         false,
     );
@@ -475,6 +477,217 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "N'utilise que TCP pour joindre le serveur. Non pris en charge par le serveur DSS-Informatique : à laisser décoché.",
             "Nutzt nur TCP, um den Server zu erreichen. Vom Server von DSS-Informatique nicht unterstützt: deaktiviert lassen.",
             "Uses TCP only to reach the server. Not supported by the DSS-Informatique server: leave it off.",
+        ),
+        // ----- Onglet Affichage -----
+        "Default View Style" => (
+            "Taille de l'écran distant à l'ouverture d'une session. Modifiable ensuite dans la barre d'outils.",
+            "Größe des entfernten Bildschirms beim Öffnen einer Sitzung. Später in der Symbolleiste änderbar.",
+            "Size of the remote screen when a session opens. You can change it later in the toolbar.",
+        ),
+        "Scale original" => (
+            "Taille réelle : un pixel distant = un pixel chez vous. Il faut parfois faire défiler l'image.",
+            "Originalgröße: ein entferntes Pixel = ein Pixel bei Ihnen. Eventuell muss gescrollt werden.",
+            "Actual size: one remote pixel = one pixel on your screen. You may need to scroll.",
+        ),
+        "Scale adaptive" => (
+            "L'écran distant est réduit ou agrandi pour tenir entièrement dans la fenêtre.",
+            "Der entfernte Bildschirm wird verkleinert oder vergrößert, damit er ganz ins Fenster passt.",
+            "The remote screen is scaled to fit entirely in the window.",
+        ),
+        "Default Scroll Style" => (
+            "Comment se déplacer dans l'image quand elle est plus grande que la fenêtre.",
+            "Wie man sich im Bild bewegt, wenn es größer als das Fenster ist.",
+            "How to move around the picture when it is bigger than the window.",
+        ),
+        "ScrollAuto" => (
+            "L'image défile toute seule en suivant la souris.",
+            "Das Bild scrollt automatisch mit der Maus mit.",
+            "The picture scrolls automatically as the mouse moves.",
+        ),
+        "Scrollbar" => (
+            "Des barres de défilement classiques sur les bords de la fenêtre.",
+            "Klassische Bildlaufleisten an den Fensterrändern.",
+            "Classic scroll bars on the window edges.",
+        ),
+        "ScrollEdge" => (
+            "L'image défile quand la souris approche du bord de la fenêtre.",
+            "Das Bild scrollt, wenn sich die Maus dem Fensterrand nähert.",
+            "The picture scrolls when the mouse nears the window edge.",
+        ),
+        "Default Image Quality" => (
+            "Compromis entre la netteté de l'image et la rapidité de réaction de la session.",
+            "Kompromiss zwischen Bildschärfe und Reaktionsgeschwindigkeit der Sitzung.",
+            "Trade-off between picture sharpness and how quickly the session responds.",
+        ),
+        "Good image quality" => (
+            "Image la plus nette, mais plus lente sur une petite connexion.",
+            "Schärfstes Bild, aber langsamer bei schwacher Verbindung.",
+            "Sharpest picture, but slower on a weak connection.",
+        ),
+        "Balanced" => (
+            "Bon équilibre entre netteté et rapidité. Conseillé.",
+            "Gutes Gleichgewicht zwischen Schärfe und Geschwindigkeit. Empfohlen.",
+            "Good balance between sharpness and speed. Recommended.",
+        ),
+        "Optimize reaction time" => (
+            "Image moins nette, mais la souris répond plus vite. Pour une connexion lente.",
+            "Weniger scharfes Bild, aber die Maus reagiert schneller. Für langsame Verbindungen.",
+            "Less sharp picture, but the mouse responds faster. For slow connections.",
+        ),
+        "Custom" => (
+            "Choisissez vous-même la qualité et le nombre d'images par seconde.",
+            "Qualität und Bilder pro Sekunde selbst festlegen.",
+            "Choose the quality and frames per second yourself.",
+        ),
+        "Default Codec" => (
+            "Méthode de compression de l'image. « Auto » choisit la meilleure selon les deux PC.",
+            "Komprimierungsverfahren für das Bild. „Auto“ wählt das beste für beide PCs.",
+            "How the picture is compressed. \"Auto\" picks the best one for both PCs.",
+        ),
+        "Auto" => (
+            "Le programme choisit le meilleur codec selon les deux PC. Conseillé.",
+            "Das Programm wählt den besten Codec für beide PCs. Empfohlen.",
+            "The program picks the best codec for both PCs. Recommended.",
+        ),
+        "VP8" => (
+            "Codec ancien et léger, pour les PC très anciens.",
+            "Älterer, leichter Codec für sehr alte PCs.",
+            "Older, lightweight codec for very old PCs.",
+        ),
+        "VP9" => (
+            "Image de meilleure qualité que VP8, mais demande plus de calcul.",
+            "Bessere Bildqualität als VP8, braucht aber mehr Rechenleistung.",
+            "Better picture than VP8, but needs more processing power.",
+        ),
+        "AV1" => (
+            "Codec récent, très économe en débit, mais gourmand en calcul.",
+            "Moderner Codec, sehr sparsam bei der Bandbreite, aber rechenintensiv.",
+            "Modern codec, very light on bandwidth but heavy on processing.",
+        ),
+        "H264" => (
+            "Utilise la carte graphique pour décoder l'image. Fluide et peu gourmand.",
+            "Nutzt die Grafikkarte zum Dekodieren. Flüssig und sparsam.",
+            "Uses the graphics card to decode the picture. Smooth and light.",
+        ),
+        "H265" => (
+            "Comme H264, avec une meilleure qualité pour le même débit, si la carte graphique le gère.",
+            "Wie H264, mit besserer Qualität bei gleicher Bandbreite, falls die Grafikkarte es unterstützt.",
+            "Like H264, with better quality for the same bandwidth, if the graphics card supports it.",
+        ),
+        "Default trackpad speed" => (
+            "Vitesse de défilement avec le pavé tactile pendant une session.",
+            "Scrollgeschwindigkeit mit dem Touchpad während einer Sitzung.",
+            "Scroll speed with the touchpad during a session.",
+        ),
+        "Keyboard mode" => (
+            "Comment les touches sont envoyées. « Mode correspondance » envoie les touches physiques (conseillé) ; « Mode traduction » envoie les caractères ; « Mode hérité » sert en dernier recours.",
+            "Wie Tasten gesendet werden. „Zuordnungsmodus“ sendet physische Tasten (empfohlen); „Übersetzungsmodus“ sendet Zeichen; „Kompatibilitätsmodus“ als letzte Lösung.",
+            "How keys are sent. \"Map mode\" sends physical keys (recommended); \"Translate mode\" sends characters; \"Legacy mode\" is a last resort.",
+        ),
+        "Privacy mode" => (
+            "Le mode confidentialité rend l'écran du PC distant noir pendant la session : la personne devant ce PC ne voit pas ce qui est fait.",
+            "Der Datenschutzmodus schaltet den Bildschirm des entfernten PCs während der Sitzung schwarz: Die Person davor sieht nicht, was gemacht wird.",
+            "Privacy mode turns the remote PC's screen black during the session: the person in front of it cannot see what is done.",
+        ),
+        "Other Default Options" => (
+            "Options appliquées à chaque nouvelle session. Elles restent modifiables pendant la session, dans la barre d'outils.",
+            "Optionen für jede neue Sitzung. Während der Sitzung in der Symbolleiste änderbar.",
+            "Options applied to each new session. You can still change them during the session in the toolbar.",
+        ),
+        "View Mode" => (
+            "Ouvre les sessions en simple affichage : vous regardez sans pouvoir agir.",
+            "Öffnet Sitzungen nur zum Ansehen: Sie sehen zu, ohne eingreifen zu können.",
+            "Opens sessions as view only: you watch without being able to act.",
+        ),
+        "show_monitors_tip" => (
+            "Affiche dans la barre d'outils un bouton par écran du PC distant.",
+            "Zeigt in der Symbolleiste eine Schaltfläche pro Bildschirm des entfernten PCs.",
+            "Shows one toolbar button per screen of the remote PC.",
+        ),
+        "Collapse toolbar" => (
+            "La barre d'outils démarre réduite, pour libérer de la place.",
+            "Die Symbolleiste startet eingeklappt, um Platz zu sparen.",
+            "The toolbar starts collapsed, to save space.",
+        ),
+        "Show remote cursor" => (
+            "Affiche aussi le curseur de la souris du PC distant.",
+            "Zeigt zusätzlich den Mauszeiger des entfernten PCs an.",
+            "Also shows the remote PC's mouse pointer.",
+        ),
+        "Follow remote cursor" => (
+            "L'image suit le curseur de la personne qui utilise le PC distant.",
+            "Das Bild folgt dem Mauszeiger der Person am entfernten PC.",
+            "The view follows the pointer of the person using the remote PC.",
+        ),
+        "Follow remote window focus" => (
+            "L'image se place sur la fenêtre active du PC distant.",
+            "Das Bild springt zum aktiven Fenster des entfernten PCs.",
+            "The view moves to the remote PC's active window.",
+        ),
+        "Zoom cursor" => (
+            "Le curseur grossit avec l'image quand celle-ci est agrandie.",
+            "Der Mauszeiger wird mit dem Bild vergrößert.",
+            "The pointer is enlarged along with the picture.",
+        ),
+        "Show quality monitor" => (
+            "Affiche en coin la vitesse, le délai et le nombre d'images par seconde. Utile pour diagnostiquer une connexion lente.",
+            "Zeigt Geschwindigkeit, Verzögerung und Bilder pro Sekunde in einer Ecke. Hilfreich bei langsamen Verbindungen.",
+            "Shows speed, delay and frames per second in a corner. Useful to diagnose a slow connection.",
+        ),
+        "Mute" => (
+            "Coupe le son du PC distant au début de chaque session.",
+            "Schaltet den Ton des entfernten PCs zu Beginn jeder Sitzung stumm.",
+            "Mutes the remote PC's sound at the start of each session.",
+        ),
+        "Enable file copy and paste" => (
+            "Permet de copier un fichier sur un PC et de le coller sur l'autre, comme dans l'Explorateur.",
+            "Erlaubt, eine Datei auf einem PC zu kopieren und auf dem anderen einzufügen, wie im Explorer.",
+            "Lets you copy a file on one PC and paste it on the other, as in File Explorer.",
+        ),
+        "Disable clipboard" => (
+            "Désactive le copier-coller entre les deux PC au début de chaque session.",
+            "Deaktiviert Kopieren und Einfügen zwischen beiden PCs zu Beginn jeder Sitzung.",
+            "Turns off copy and paste between the two PCs at the start of each session.",
+        ),
+        "Lock after session end" => (
+            "Verrouille la session Windows du PC distant quand vous fermez la connexion.",
+            "Sperrt die Windows-Sitzung des entfernten PCs, wenn Sie die Verbindung schließen.",
+            "Locks the remote PC's Windows session when you close the connection.",
+        ),
+        "True color (4:4:4)" => (
+            "Couleurs plus fidèles, utiles pour du texte fin ou des photos. Demande plus de débit.",
+            "Genauere Farben, nützlich für feinen Text oder Fotos. Braucht mehr Bandbreite.",
+            "More accurate colours, useful for fine text or photos. Needs more bandwidth.",
+        ),
+        "Reverse mouse wheel" => (
+            "Inverse le sens de défilement de la molette.",
+            "Kehrt die Scrollrichtung des Mausrads um.",
+            "Reverses the mouse wheel scroll direction.",
+        ),
+        "swap-left-right-mouse" => (
+            "Inverse les boutons gauche et droit de la souris pendant la session.",
+            "Vertauscht linke und rechte Maustaste während der Sitzung.",
+            "Swaps the left and right mouse buttons during the session.",
+        ),
+        "Show displays as individual windows" => (
+            "Chaque écran du PC distant s'ouvre dans sa propre fenêtre.",
+            "Jeder Bildschirm des entfernten PCs öffnet sich in einem eigenen Fenster.",
+            "Each screen of the remote PC opens in its own window.",
+        ),
+        "Use all my displays for the remote session" => (
+            "Les écrans du PC distant s'affichent sur tous vos écrans.",
+            "Die Bildschirme des entfernten PCs werden auf allen Ihren Bildschirmen angezeigt.",
+            "The remote PC's screens are shown across all your screens.",
+        ),
+        "Keep terminal sessions on disconnect" => (
+            "Un terminal ouvert à distance continue de tourner après la déconnexion.",
+            "Ein entfernt geöffnetes Terminal läuft nach dem Trennen weiter.",
+            "A remotely opened terminal keeps running after you disconnect.",
+        ),
+        "Allow terminal apps to copy to clipboard" => (
+            "Les programmes lancés dans le terminal distant peuvent écrire dans votre presse-papiers.",
+            "Im entfernten Terminal gestartete Programme dürfen in Ihre Zwischenablage schreiben.",
+            "Programs run in the remote terminal may write to your clipboard.",
         ),
         _ => return None,
     })

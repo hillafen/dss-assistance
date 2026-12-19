@@ -2325,7 +2325,8 @@ class _DisplayState extends State<_Display> {
                 .marginOnly(right: 5),
             Expanded(
               child: Text(translate(label)),
-            )
+            ),
+            ..._dssAideLigne(label),
           ],
         ).marginOnly(left: _kCheckBoxLeftMargin),
         onTap: isOptFixed ? null : () => onChanged(!value));
