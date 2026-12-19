@@ -369,6 +369,38 @@ jobs:
             flutter/assets/icon.svg res/128x128@2x.png
         shell: bash
 
+      # DSS : version « universelle » AppImage (toutes distributions, sans installation ni
+      # service), faite à partir du .deb DSS avec la recette amont adaptée au nom dss-assistance.
+      - name: AppImage universelle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "SignOutput/dss-assistance-${VERSION}-x86_64.deb" appimage/rustdesk.deb
+          pushd appimage
+          sed -e 's|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/rustdesk.png|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/dss-assistance.png|' \
+              -e 's|cp ../res/scalable.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/rustdesk.svg|cp ../flutter/assets/icon.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/dss-assistance.svg|' \
+              -e 's|^    id: rustdesk$|    id: dss-assistance|' \
+              -e 's|^    name: rustdesk$|    name: DSS-Assistance|' \
+              -e 's|^    icon: rustdesk$|    icon: dss-assistance|' \
+              -e 's|^    exec: usr/share/rustdesk/rustdesk$|    exec: usr/share/dss-assistance/dss-assistance|' \
+              -e 's|\$APPDIR/usr/share/rustdesk/lib|$APPDIR/usr/share/dss-assistance/lib|' \
+              AppImageBuilder-x86_64.yml > AppImageBuilder-dss.yml
+          # chaque remplacement doit avoir eu lieu
+          for motif in 'apps/dss-assistance.png' 'apps/dss-assistance.svg' 'id: dss-assistance' 'name: DSS-Assistance' \
+                       'icon: dss-assistance' 'exec: usr/share/dss-assistance/dss-assistance' 'usr/share/dss-assistance/lib'; do
+            grep -qF "$motif" AppImageBuilder-dss.yml || { echo "::error::recette AppImage : $motif absent"; exit 1; }
+          done
+          ! grep -n 'rustdesk' AppImageBuilder-dss.yml | grep -v -E 'rustdesk\.deb|^[0-9]+: *#' || { echo "::error::recette AppImage : rustdesk restant"; exit 1; }
+          sudo apt-get update -y
+          sudo apt-get install -y libarchive-tools libfuse2
+          sudo pip3 install "setuptools_scm<10"
+          sudo pip3 install git+https://github.com/rustdesk-org/appimage-builder.git@4ea36c95c6f3e29ff3c35807c1651ba353302f21
+          ./build-apprun.sh x86_64
+          sudo appimage-builder --skip-tests --recipe ./AppImageBuilder-dss.yml
+          cmp AppDir/AppRun appimage-build/AppRun/v2.0.0/AppRun-Release-x86_64
+          popd
+          mv appimage/DSS-Assistance-*-x86_64.AppImage "SignOutput/dss-assistance-${VERSION}-x86_64.AppImage"
+
       - name: Empreintes SHA-256
         run: |
           cd SignOutput
