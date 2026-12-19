@@ -27,10 +27,13 @@ void dssAfficherContrat(BuildContext context) {
 }
 
 /// À appeler une fois la page d’accueil affichée.
-Future<void> dssVerifierContrat(BuildContext context) async {
+/// Renvoie true si le contrat a été affiché (puis accepté).
+Future<bool> dssVerifierContrat(BuildContext context) async {
   final version = bind.mainGetBuildinOption(key: 'dss-contrat-version');
-  if (version.isEmpty || dssContratOuvert) return;
-  if (bind.mainGetLocalOption(key: _kDssContratAccepte) == version) return;
+  if (version.isEmpty || dssContratOuvert) return false;
+  if (bind.mainGetLocalOption(key: _kDssContratAccepte) == version) {
+    return false;
+  }
   dssContratOuvert = true;
 
   final receptionSeule = bind.isIncomingOnly();
@@ -41,7 +44,10 @@ Future<void> dssVerifierContrat(BuildContext context) async {
   }
   await windowManager.show();
   await windowManager.focus();
-  if (!context.mounted) return;
+  if (!context.mounted) {
+    dssContratOuvert = false;
+    return false;
+  }
 
   final accepte = await showDialog<bool>(
     context: context,
@@ -56,6 +62,7 @@ Future<void> dssVerifierContrat(BuildContext context) async {
       await windowManager.setSize(getIncomingOnlyHomeSize());
       await windowManager.center();
     }
+    return true;
   } else {
     SystemNavigator.pop();
     // https://github.com/flutter/flutter/issues/66631

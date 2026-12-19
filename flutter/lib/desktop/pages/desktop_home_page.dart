@@ -873,22 +873,34 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       });
     }
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) dssVerifierContrat(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final affiche = await dssVerifierContrat(context);
+      // DSS : après le contrat, on remesure l’accueil et on remet la fenêtre
+      // à la bonne taille (les cartes d’aide ont pu arriver pendant la lecture).
+      if (affiche && bind.isIncomingOnly()) {
+        for (final ms in const [0, 300, 1000]) {
+          await Future.delayed(Duration(milliseconds: ms));
+          if (!mounted) return;
+          _updateWindowSize(forcer: true);
+        }
+      }
     });
   }
 
-  _updateWindowSize() {
-    if (dssContratOuvert) return;
+  _updateWindowSize({bool forcer = false}) {
     RenderObject? renderObject = _childKey.currentContext?.findRenderObject();
     if (renderObject == null) {
       return;
     }
     if (renderObject is RenderBox) {
       final size = renderObject.size;
-      if (size != imcomingOnlyHomeSize) {
+      if (forcer || size != imcomingOnlyHomeSize) {
         imcomingOnlyHomeSize = size;
-        windowManager.setSize(getIncomingOnlyHomeSize());
+        // DSS : pendant le contrat on mémorise la taille sans toucher la fenêtre.
+        if (!dssContratOuvert) {
+          windowManager.setSize(getIncomingOnlyHomeSize());
+        }
       }
     }
   }
