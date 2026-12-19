@@ -16,4 +16,5 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 19/12/2026 | Version client en réception seule, mot de passe à usage unique uniquement, onglets Compte et Imprimante masqués | `src/dss.rs`, `desktop_setting_page.dart` |
 | 19/12/2026 | Mise à jour automatique désactivée (elle remplacerait DSS-Assistance par RustDesk) | `src/updater.rs` |
 | 19/12/2026 | Contrat et conditions du service en FR/DE/EN, à lire au premier lancement ; MSI sans imprimante virtuelle | `res/dss/`, `flutter/lib/desktop/widgets/dss_contrat.dart`, `res/msi/` |
+| 19/12/2026 | À propos : sources de la version exacte, licence AGPL complète, relecture des conditions ; licence et liste des modifications installées avec le programme | `desktop_setting_page.dart`, `.github/workflows/dss-windows.yml` |
 | 19/12/2026 | Paquets Linux .deb et AppImage | `.github/dss/linux/` |
