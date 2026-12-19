@@ -559,7 +559,7 @@ class _GeneralState extends State<_General> {
           kOptionOpenNewConnInTabs,
           isServer: false,
         ),
-        Tooltip(
+        _dssSansBulleAmont(
           message: translate('port-forward-mux-tip'),
           child: _OptionCheckBox(
             context,
@@ -570,7 +570,7 @@ class _GeneralState extends State<_General> {
         ),
         // though this is related to GUI, but opengl problem affects all users, so put in config rather than local
         if (isLinux)
-          Tooltip(
+          _dssSansBulleAmont(
             message: translate('software_render_tip'),
             child: _OptionCheckBox(
               context,
@@ -579,7 +579,7 @@ class _GeneralState extends State<_General> {
             ),
           ),
         if (!isWeb)
-          Tooltip(
+          _dssSansBulleAmont(
             message: translate('texture_render_tip'),
             child: _OptionCheckBox(
               context,
@@ -591,7 +591,7 @@ class _GeneralState extends State<_General> {
             ),
           ),
         if (isWindows)
-          Tooltip(
+          _dssSansBulleAmont(
             message: translate('d3d_render_tip'),
             child: _OptionCheckBox(
               context,
@@ -643,7 +643,7 @@ class _GeneralState extends State<_General> {
       ],
       if (!incomingOnly) ...webrtcOptions(context),
       if (!isWeb && !incomingOnly)
-        Tooltip(
+        _dssSansBulleAmont(
           message: translate('sync-clipboard-between-sessions-tip'),
           child: _OptionCheckBox(
             context,
@@ -2739,6 +2739,7 @@ Widget _Card(
                         fontSize: _kTitleFontSize,
                       ),
                     )),
+                    if (_dssAide(title) != null) _dssAide(title)!,
                     ...?title_suffix
                   ],
                 ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
@@ -2752,6 +2753,59 @@ Widget _Card(
     ],
   );
 }
+
+// DSS : réglage masqué dans cette version du programme (voir src/dss.rs).
+bool _dssMasque(String key) =>
+    bind.mainGetBuildinOption(key: 'dss-masquer-$key') == 'Y';
+
+// DSS : bulle d'aide « ? » en fin de ligne, si un texte existe pour ce libellé.
+Widget? _dssAide(String label) {
+  final cle = 'dss-aide:$label';
+  final texte = translate(cle);
+  if (texte == cle) return null;
+  return _DssBulleAide(texte: texte);
+}
+
+class _DssBulleAide extends StatelessWidget {
+  final String texte;
+  const _DssBulleAide({required this.texte});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      richMessage: WidgetSpan(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Text(texte,
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 13, height: 1.35)),
+        ),
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF000457),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      triggerMode: TooltipTriggerMode.tap,
+      preferBelow: false,
+      waitDuration: const Duration(milliseconds: 250),
+      showDuration: const Duration(seconds: 12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Icon(
+          Icons.help_outline,
+          size: 18,
+          color: Theme.of(context).hintColor,
+        ),
+      ),
+    );
+  }
+}
+
+// DSS : la bulle « ? » remplace l'infobulle d'origine sur toute la ligne,
+// pour ne pas afficher deux bulles à la fois.
+Widget _dssSansBulleAmont({required String message, required Widget child}) =>
+    child;
 
 // ignore: non_constant_identifier_names
 Widget _OptionCheckBox(
@@ -2769,6 +2823,8 @@ Widget _OptionCheckBox(
   // Optional widget rendered between the label and the trailing space.
   Widget? trailing,
 }) {
+  if (_dssMasque(key)) return const Offstage();
+  final dssAide = _dssAide(label);
   getOpt() => optGetter != null
       ? optGetter()
       : (isServer
@@ -2812,7 +2868,7 @@ Widget _OptionCheckBox(
             child: checkedIcon?.marginOnly(right: 5),
           ),
           // Without `trailing`, keep the original Expanded(Text) layout.
-          if (trailing == null)
+          if (trailing == null || dssAide != null)
             Expanded(
                 child: Text(
               translate(label),
@@ -2828,6 +2884,7 @@ Widget _OptionCheckBox(
             trailing,
             const Spacer(),
           ],
+          if (dssAide != null) dssAide,
         ],
       ),
     ).marginOnly(left: _kCheckBoxLeftMargin),

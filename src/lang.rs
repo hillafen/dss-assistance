@@ -300,6 +300,9 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         }
         s
     };
+    if let Some(v) = crate::dss::traduction(&lang, &name) {
+        return replace(&v);
+    }
     if let Some(v) = m.get(&name as &str) {
         if !v.is_empty() {
             return replace(v);

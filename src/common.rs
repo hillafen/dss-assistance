@@ -2518,6 +2518,8 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    // DSS : réglages par défaut et champs masqués selon la version (client / technicien).
+    crate::dss::appliquer();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2613,6 +2615,35 @@ pub fn get_dst_align_rgba() -> usize {
 #[cfg(not(target_os = "macos"))]
 pub fn get_dst_align_rgba() -> usize {
     1
+}
+
+/// DSS : applique des réglages (même format que « default-settings » /
+/// « override-settings » d'un client personnalisé) sans fichier custom.txt signé.
+pub(crate) fn appliquer_reglages_dss(settings: serde_json::Value, is_override: bool) {
+    let mut map_display_settings = HashMap::new();
+    for s in keys::KEYS_DISPLAY_SETTINGS {
+        map_display_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut map_local_settings = HashMap::new();
+    for s in keys::KEYS_LOCAL_SETTINGS {
+        map_local_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut map_settings = HashMap::new();
+    for s in keys::KEYS_SETTINGS {
+        map_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut buildin_settings = HashMap::new();
+    for s in keys::KEYS_BUILDIN_SETTINGS {
+        buildin_settings.insert(s.replace("_", "-"), s);
+    }
+    read_custom_client_advanced_settings(
+        settings,
+        &map_display_settings,
+        &map_local_settings,
+        &map_settings,
+        &buildin_settings,
+        is_override,
+    );
 }
 
 pub fn read_custom_client(config: &str) {
