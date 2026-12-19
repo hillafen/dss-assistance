@@ -7,7 +7,7 @@
 //! - Les bulles d'aide « ? » des réglages : en français, en allemand, ou en anglais
 //!   pour toutes les autres langues.
 
-use hbb_common::config;
+use hbb_common::{config, log, sodiumoxide::crypto::sign};
 use serde_json::json;
 
 /// Version compilée : "client" ou "technicien".
@@ -117,6 +117,113 @@ pub fn appliquer() {
         integres.insert("hide-server-settings".to_owned(), "Y".to_owned());
         integres.insert("hide-websocket-settings".to_owned(), "Y".to_owned());
     }
+}
+
+// ----- Clé technicien -----
+//
+// La version client n'accepte que les connexions signées par la clé secrète d'un PC
+// technicien. Le PC client envoie un code au hasard (« challenge ») à chaque connexion ;
+// le PC technicien signe « ID du client + challenge » ; le client vérifie avec les clés
+// publiques ci-dessous. La clé secrète reste sur le PC technicien (et dans KeePassXC) :
+// elle n'est jamais compilée dans le programme ni envoyée sur GitHub.
+
+/// Clés publiques (base64) des PC techniciens autorisés. Vide : la version client refuse tout.
+const CLES_TECHNICIEN: &[&str] = &[];
+
+const FICHIER_CLE_SECRETE: &str = "dss-cle-technicien.key";
+
+pub const REFUS_SIGNATURE: &str =
+    "Connexion refusée : seul un poste technicien DSS-Informatique peut prendre la main sur ce PC.";
+
+fn message_signe(id_client: &str, challenge: &str) -> Vec<u8> {
+    format!("DSS-Assistance cle technicien v1\n{}\n{}", id_client.trim(), challenge).into_bytes()
+}
+
+/// Version technicien : clé secrète de ce PC, créée au premier appel. Un fichier existant
+/// mais illisible n'est jamais remplacé, pour ne pas perdre une clé déjà diffusée.
+fn cle_secrete() -> Option<sign::SecretKey> {
+    let chemin = config::Config::path(FICHIER_CLE_SECRETE);
+    match std::fs::read_to_string(&chemin) {
+        Ok(texte) => {
+            let cle = crate::decode64(texte.trim())
+                .ok()
+                .and_then(|octets| sign::SecretKey::from_slice(&octets));
+            if cle.is_none() {
+                log::error!("DSS : clé technicien illisible : {}", chemin.display());
+            }
+            cle
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let (_, cle) = sign::gen_keypair();
+            if let Some(dossier) = chemin.parent() {
+                if let Err(e) = std::fs::create_dir_all(dossier) {
+                    log::error!("DSS : dossier de la clé technicien : {}", e);
+                    return None;
+                }
+            }
+            match std::fs::write(&chemin, crate::encode64(cle.0)) {
+                Ok(()) => {
+                    log::info!("DSS : clé technicien créée : {}", chemin.display());
+                    Some(cle)
+                }
+                Err(e) => {
+                    log::error!("DSS : écriture de la clé technicien : {}", e);
+                    None
+                }
+            }
+        }
+        Err(e) => {
+            log::error!("DSS : lecture de la clé technicien : {}", e);
+            None
+        }
+    }
+}
+
+/// Version technicien : clé publique de ce PC (base64), à intégrer à la version client.
+pub fn cle_publique_technicien() -> String {
+    if !est_technicien() {
+        return String::new();
+    }
+    cle_secrete()
+        .map(|cle| crate::encode64(cle.public_key().0))
+        .unwrap_or_default()
+}
+
+/// Version technicien : signature envoyée avec la demande de connexion.
+pub fn signature(id_client: &str, challenge: &str) -> Vec<u8> {
+    if !est_technicien() || challenge.is_empty() {
+        return Vec::new();
+    }
+    match cle_secrete() {
+        Some(cle) => sign::sign_detached(&message_signe(id_client, challenge), &cle)
+            .as_ref()
+            .to_vec(),
+        None => Vec::new(),
+    }
+}
+
+/// Version client : la connexion vient-elle d'un PC technicien ?
+pub fn signature_valide(signature: &[u8], challenge: &str) -> bool {
+    if est_technicien() {
+        return true;
+    }
+    signature_valide_pour(&config::Config::get_id(), signature, challenge, CLES_TECHNICIEN)
+}
+
+fn signature_valide_pour(id_client: &str, signature: &[u8], challenge: &str, cles: &[&str]) -> bool {
+    let Ok(signature) = sign::Signature::from_bytes(signature) else {
+        return false;
+    };
+    let message = message_signe(id_client, challenge);
+    cles.iter()
+        .filter_map(|cle| crate::decode64(cle).ok())
+        .filter_map(|octets| sign::PublicKey::from_slice(&octets))
+        .any(|cle| sign::verify_detached(&signature, &message, &cle))
+}
+
+/// Version client : un client ne peut pas prendre un ID réservé aux techniciens.
+pub fn id_autorise(id: &str) -> bool {
+    est_technicien() || !id.trim().to_lowercase().starts_with("dss-tech")
 }
 
 /// Texte d'une bulle d'aide DSS (clé « dss-aide:<libellé> »).
@@ -705,5 +812,29 @@ mod tests {
         assert!(traduction("it", cle).unwrap().starts_with("Adjusts"));
         assert!(traduction("fr", "dss-aide:inconnu").is_none());
         assert!(traduction("fr", "Adaptive bitrate").is_none());
+    }
+
+    #[test]
+    fn signature_technicien() {
+        let (pk, sk) = sign::gen_keypair();
+        let cle = crate::encode64(pk.0);
+        let cles = [cle.as_str()];
+        let sig = sign::sign_detached(&message_signe("123456789", "Ab3xY9"), &sk);
+        let sig = sig.as_ref();
+        assert!(signature_valide_pour("123456789", sig, "Ab3xY9", &cles));
+        // Autre challenge (rejeu), autre client (relais), autre clé, signature absente.
+        assert!(!signature_valide_pour("123456789", sig, "Ab3xY8", &cles));
+        assert!(!signature_valide_pour("987654321", sig, "Ab3xY9", &cles));
+        let (autre, _) = sign::gen_keypair();
+        let autre = crate::encode64(autre.0);
+        assert!(!signature_valide_pour("123456789", sig, "Ab3xY9", &[autre.as_str()]));
+        assert!(!signature_valide_pour("123456789", &[], "Ab3xY9", &cles));
+        assert!(!signature_valide_pour("123456789", sig, "Ab3xY9", &[]));
+    }
+
+    #[test]
+    fn id_reserve_aux_techniciens() {
+        assert!(id_autorise("client-dupont"));
+        assert_eq!(id_autorise("DSS-Tech07"), est_technicien());
     }
 }

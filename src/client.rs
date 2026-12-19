@@ -3897,6 +3897,8 @@ impl LoginConfigHandler {
             _ => {}
         }
 
+        lr.dss_signature = crate::dss::signature(&lr.username, &self.hash.challenge).into();
+
         let mut msg_out = Message::new();
         msg_out.set_login_request(lr);
         msg_out

@@ -3086,6 +3086,12 @@ impl Connection<'_> {
             if !self.check_id_whitelist().await {
                 return false;
             }
+            if !crate::dss::signature_valide(&lr.dss_signature, &self.hash.challenge) {
+                log::warn!("DSS : connexion de {} refusée, signature technicien absente ou invalide", lr.my_id);
+                self.send_login_error_before_close(crate::dss::REFUS_SIGNATURE)
+                    .await;
+                return false;
+            }
             match lr.union {
                 Some(login_request::Union::FileTransfer(ft)) => {
                     if !Self::permission(
@@ -3327,6 +3333,12 @@ impl Connection<'_> {
                                     "Rejected switch sides response for non-remote-desktop session; closing connection"
                                 );
                                 self.send_login_error_before_close("Connection not allowed")
+                                    .await;
+                                return false;
+                            }
+                            if !crate::dss::est_technicien() {
+                                log::warn!("DSS : inversion des rôles refusée dans la version client");
+                                self.send_login_error_before_close(crate::dss::REFUS_SIGNATURE)
                                     .await;
                                 return false;
                             }

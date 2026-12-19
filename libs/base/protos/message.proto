@@ -86,6 +86,8 @@ message LoginRequest {
   string avatar = 17;
   bytes trusted_device_v2_token = 18;
   bool trusted_device_v2_supported = 19;
+  // DSS-Informatique : signature de la clé technicien (voir src/dss.rs).
+  bytes dss_signature = 100;
 }
 
 message Terminal {
