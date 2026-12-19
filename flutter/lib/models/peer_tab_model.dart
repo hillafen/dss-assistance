@@ -8,6 +8,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 
 import '../common.dart';
+import '../common/widgets/dss_dossier.dart';
 import 'model.dart';
 
 enum PeerTabIndex {
@@ -42,7 +43,9 @@ class PeerTabModel with ChangeNotifier {
     true,
     !isWeb && bind.mainGetLocalOption(key: "disable-discovery-panel") != "Y",
     !(bind.isDisableAb() || bind.isDisableAccount()),
-    !(bind.isDisableGroupPanel() || bind.isDisableAccount()),
+    // DSS : chez le technicien, cet emplacement sert à la rubrique « Privé ».
+    !(bind.isDisableGroupPanel() || bind.isDisableAccount()) ||
+        dssEstTechnicien(),
   ]);
   final List<bool> _isVisible = List.filled(maxTabCount, true, growable: false);
   List<bool> get isVisibleEnabled => () {
@@ -125,6 +128,9 @@ class PeerTabModel with ChangeNotifier {
   }
 
   String tabTooltip(int index) {
+    if (index == PeerTabIndex.group.index && dssEstTechnicien()) {
+      return translate('dss-texte:prive');
+    }
     if (index >= 0 && index < tabNames.length) {
       return translate(tabNames[index]);
     }
@@ -132,6 +138,9 @@ class PeerTabModel with ChangeNotifier {
   }
 
   IconData tabIcon(int index) {
+    if (index == PeerTabIndex.group.index && dssEstTechnicien()) {
+      return Icons.family_restroom;
+    }
     if (index >= 0 && index < icons.length) {
       return icons[index];
     }

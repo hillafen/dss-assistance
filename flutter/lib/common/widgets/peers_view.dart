@@ -17,6 +17,7 @@ import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
 import 'peer_card.dart';
+import 'dss_dossier.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
 typedef PeerCardBuilder = Widget Function(Peer peer);
@@ -439,7 +440,9 @@ abstract class BasePeersView extends StatelessWidget {
         peers = gFFI.abModel.peersModel;
         break;
       case PeerTabIndex.group:
-        peers = gFFI.groupModel.peersModel;
+        peers = dssEstTechnicien()
+            ? gFFI.recentPeersModel
+            : gFFI.groupModel.peersModel;
         break;
     }
     return _PeersView(
@@ -486,6 +489,28 @@ class FavoritePeersView extends BasePeersView {
   Widget build(BuildContext context) {
     final widget = super.build(context);
     bind.mainLoadFavPeers();
+    return widget;
+  }
+}
+
+/// DSS, version technicien : PC privés (famille), pris dans les sessions récentes.
+class DssPrivePeersView extends BasePeersView {
+  DssPrivePeersView(
+      {Key? key, EdgeInsets? menuPadding, ScrollController? scrollController})
+      : super(
+          key: key,
+          peerTabIndex: PeerTabIndex.group,
+          peerFilter: (Peer peer) => dssEstPrive(peer.id),
+          peerCardBuilder: (Peer peer) => RecentPeerCard(
+            peer: peer,
+            menuPadding: menuPadding,
+          ),
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    final widget = super.build(context);
+    bind.mainLoadRecentPeers();
     return widget;
   }
 }

@@ -756,6 +756,38 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Freie Lizenz und Nutzungsbedingungen des Dienstes",
             "Free licence and terms of use of the service",
         ),
+        // ----- Version technicien : n° de dossier et rubrique « Privé » -----
+        "dossier-titre" => ("Connexion à", "Verbindung mit", "Connection to"),
+        "dossier-champ" => ("N° de dossier", "Auftragsnummer", "Job number"),
+        "dossier-format" => (
+            "Format attendu : D-AAAAMMJJ-NNN",
+            "Erwartetes Format: D-JJJJMMTT-NNN",
+            "Expected format: D-YYYYMMDD-NNN",
+        ),
+        "dossier-attention" => ("Attention", "Achtung", "Warning"),
+        "dossier-sans" => (
+            "Aucun dossier affecté, voulez-vous continuer ?",
+            "Kein Auftrag zugeordnet. Möchten Sie fortfahren?",
+            "No job assigned. Do you want to continue?",
+        ),
+        "dossier-retour" => ("Retour", "Zurück", "Back"),
+        "dossier-continuer-sans" => (
+            "Continuer sans dossier",
+            "Ohne Auftrag fortfahren",
+            "Continue without a job",
+        ),
+        "prive" => ("Privé", "Privat", "Private"),
+        "prive-ajouter" => ("Ranger dans Privé", "Zu Privat hinzufügen", "Add to Private"),
+        "prive-retirer" => ("Retirer de Privé", "Aus Privat entfernen", "Remove from Private"),
+        "prive-ranger" => (
+            "Ranger ce PC dans « Privé » ?",
+            "Diesen PC unter „Privat“ ablegen?",
+            "File this PC under “Private”?",
+        ),
+        "prive-nom" => ("Nom (facultatif)", "Name (optional)", "Name (optional)"),
+        "prive-exemple" => ("Par exemple : Maman", "Zum Beispiel: Mama", "For example: Mum"),
+        "prive-ne-pas-ranger" => ("Ne pas ranger", "Nicht ablegen", "Don't file"),
+        "prive-oui" => ("Ranger dans Privé", "Unter Privat ablegen", "File under Private"),
         "contrat-fermer" => ("Fermer", "Schließen", "Close"),
         "contrat-accepter" => ("J’accepte", "Ich stimme zu", "I accept"),
         "contrat-refuser" => (

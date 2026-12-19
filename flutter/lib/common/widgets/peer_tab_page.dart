@@ -4,6 +4,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/address_book.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
+import 'package:flutter_hbb/common/widgets/dss_dossier.dart';
 import 'package:flutter_hbb/common/widgets/my_group.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/common/widgets/peer_card.dart';
@@ -61,12 +62,17 @@ class _PeerTabPageState extends State<PeerTabPage>
         ({dynamic hint}) => gFFI.abModel.pullAb(
             force: hint == null ? ForcePullAb.listAndCurrent : null,
             quiet: false)),
-    _TabEntry(
-      MyGroup(
-        menuPadding: _menuPadding(),
-      ),
-      ({dynamic hint}) => gFFI.groupModel.pull(force: hint == null),
-    ),
+    dssEstTechnicien()
+        ? _TabEntry(
+            DssPrivePeersView(menuPadding: _menuPadding()),
+            ({dynamic hint}) => bind.mainLoadRecentPeers(),
+          )
+        : _TabEntry(
+            MyGroup(
+              menuPadding: _menuPadding(),
+            ),
+            ({dynamic hint}) => gFFI.groupModel.pull(force: hint == null),
+          ),
   ];
   RelativeRect? mobileTabContextMenuPos;
 
