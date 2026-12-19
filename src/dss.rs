@@ -816,14 +816,13 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
         "prive-ajouter" => ("Ranger dans Privé", "Zu Privat hinzufügen", "Add to Private"),
         "prive-retirer" => ("Retirer de Privé", "Aus Privat entfernen", "Remove from Private"),
         "prive-ranger" => (
-            "Ranger ce PC dans « Privé » ?",
-            "Diesen PC unter „Privat“ ablegen?",
-            "File this PC under “Private”?",
+            "Ce PC est rangé dans « Privé »",
+            "Dieser PC wird unter „Privat“ abgelegt",
+            "This PC is filed under “Private”",
         ),
         "prive-nom" => ("Nom (facultatif)", "Name (optional)", "Name (optional)"),
         "prive-exemple" => ("Par exemple : Maman", "Zum Beispiel: Mama", "For example: Mum"),
-        "prive-ne-pas-ranger" => ("Ne pas ranger", "Nicht ablegen", "Don't file"),
-        "prive-oui" => ("Ranger dans Privé", "Unter Privat ablegen", "File under Private"),
+        "prive-oui" => ("Valider", "Bestätigen", "Confirm"),
         "contrat-fermer" => ("Fermer", "Schließen", "Close"),
         "contrat-accepter" => ("J’accepte", "Ich stimme zu", "I accept"),
         "contrat-refuser" => (

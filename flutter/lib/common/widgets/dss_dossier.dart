@@ -159,7 +159,8 @@ Future<bool> dssDemanderDossier(BuildContext context, String id) async {
       context: context,
       builder: (_) => const _DssRangerPrive(),
     );
-    if (nom != null) await dssAjouterPrive(id, nom: nom);
+    // Sans dossier = usage privé : le PC va toujours dans « Privé ».
+    await dssAjouterPrive(id, nom: nom ?? '');
     return true;
   }
 }
@@ -286,9 +287,6 @@ class _DssRangerPriveState extends State<_DssRangerPrive> {
         ),
       ),
       actions: [
-        TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(_t('prive-ne-pas-ranger'))),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
               backgroundColor: _kDssMarine, foregroundColor: Colors.white),
