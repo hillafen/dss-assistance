@@ -3,12 +3,13 @@ name: DSS - client Linux
 # Client DSS-Assistance pour Linux x64 (paquet .deb : Debian, Ubuntu, Linux Mint…).
 # Copie du job Linux de flutter-build.yml (x86_64 seulement, sans rpm ni cache), puis
 # .github/dss/linux/rebrander-deb.sh renomme le paquet rustdesk en dss-assistance.
-# Se lance à chaque push sur la branche dss (ou par « Re-run » dans l'onglet Actions).
+# Ne se lance PAS à chaque modification : seulement quand on pousse la branche dss-linux
+# (git push origin dss:dss-linux), une fois la version Windows validée.
 
 on:
   push:
     branches:
-      - dss
+      - dss-linux
   workflow_dispatch:
 
 permissions:
