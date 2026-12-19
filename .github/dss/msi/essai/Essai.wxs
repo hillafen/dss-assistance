@@ -7,9 +7,11 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="DSS-Essai" />
     </StandardDirectory>
-    <Component Directory="INSTALLFOLDER">
-      <File Source="lisezmoi.txt" />
-    </Component>
+    <Feature Id="Essai">
+      <Component Directory="INSTALLFOLDER">
+        <File Source="lisezmoi.txt" />
+      </Component>
+    </Feature>
     <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UIRef Id="DssLangue" />
