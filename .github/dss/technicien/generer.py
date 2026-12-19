@@ -48,7 +48,10 @@ grand.save(runner / "app_icon.ico", sizes=tailles)
 msi = ICI / "msi"
 msi.mkdir(exist_ok=True)
 grand.save(msi / "icone-rouge.png")
+# Installateur technicien en français seulement (décision du 19/12).
 subprocess.run([sys.executable, ".github/dss/msi/generer-images.py", str(msi / "icone-rouge.png"), str(msi),
                 "--technicien"], check=True)
+for apercu in msi.glob("apercu*.png"):
+    apercu.unlink()
 (msi / "icone-rouge.png").unlink()
 print("Fichiers rouges produits dans", ICI)

@@ -21,3 +21,4 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 19/12/2026 | Version technicien : n° de dossier à chaque appel (vérifié dans DSS Gestion), onglet « Privé » | `flutter/lib/common/widgets/dss_dossier.dart`, `flutter/lib/common.dart`, `flutter/lib/common/widgets/peer*.dart` |
 | 19/12/2026 | Version technicien en rouge (logo et couleurs), pour ne pas la confondre avec la version client | `.github/dss/technicien/`, `.github/dss/personnaliser.py` |
 | 19/12/2026 | Fenêtre d'accueil remise à la bonne taille après le contrat | `flutter/lib/desktop/pages/desktop_home_page.dart` |
+| 19/12/2026 | Installateur client multilingue : français, allemand, sinon anglais, selon la langue de Windows (contrat dans la même langue) ; installateur technicien en français | `.github/dss/msi/`, `.github/workflows/dss-windows.yml` |

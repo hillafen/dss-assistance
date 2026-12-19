@@ -1,0 +1,52 @@
+<!--
+DSS-Informatique: installer strings in English (translated from Package.fr-fr.wxl).
+-->
+<WixLocalization Culture="en-us" Codepage="1252"
+	xmlns="http://wixtoolset.org/schemas/v4/wxl">
+
+	<String Id="SummaryCodepage" Value="1252" />
+	<String Id="ProductLanguage" Value="1033" />
+
+	<!-- General strings -->
+	<String Id="DowngradeError" Value="A newer version of [ProductName] is already installed." />
+
+	<String Id="AR_Comment" Value="DSS-Assistance, remote assistance by DSS-Informatique" />
+
+	<String Id="F_App" Value="DSS-Assistance" />
+	<String Id="F_App_Desc" Value="DSS-Assistance - installation of the main program." />
+
+	<String Id="SC_Uninstall" Value="Uninstall DSS-Assistance" />
+	<String Id="SC_Uninstall_Desc" Value="Removes DSS-Assistance from this computer" />
+
+	<!-- Client related strings -->
+	<String Id="F_Client" Value="Client" />
+	<String Id="F_Client_Desc" Value="The user interface." />
+	<String Id="F_LAVFilters" Value="LAV Filters" />
+	<String Id="F_LAVFilters_Desc" Value="Recommended DirectShow filters for audio and video playback." />
+
+	<String Id="SC_Client" Value="DSS-Assistance" />
+	<String Id="SC_Client_Desc" Value="Start DSS-Assistance." />
+
+	<String Id="SC_Client_Tray" Value="DSS-Assistance (notification area)" />
+	<String Id="SC_Client_Tray_Desc" Value="Start DSS-Assistance in the notification area." />
+
+	<!-- Server related strings -->
+	<String Id="F_Server" Value="Service" />
+	<String Id="F_Server_Desc" Value="The DSS-Assistance service." />
+
+	<String Id="Service_DisplayName" Value="DSS-Assistance" />
+	<String Id="Service_Description" Value="Remote assistance service by DSS-Informatique." />
+
+	<!-- Launch Conditions -->
+	<String Id="LC_OS" Value="[ProductName] requires Windows 7 / 2008 R2 or later." />
+	<String Id="LC_ADMIN" Value="You must be an administrator to install [ProductName]." />
+
+	<!-- User Interfaces -->
+	<String Id="AnotherAppDialogTitle" Value="Installation cancelled."/>
+	<String Id="AnotherAppDialogDescription" Value="The program is already installed by another method. Please uninstall it first."/>
+
+	<String Id="MyInstallDirDlgDesktopShortcuts" Value="Create a desktop icon" />
+	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Create Start menu shortcuts" />
+	<String Id="MyInstallDirDlgPrinter" Value="Install the DSS-Assistance printer" />
+
+</WixLocalization>

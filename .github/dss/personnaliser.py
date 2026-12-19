@@ -33,7 +33,8 @@ print(f"Nom {NOM}, serveur {SERVEUR} et clé intégrés dans {config}")
 # Autre nom que DSS-Assistance : on renomme aussi l'exécutable Windows (propriétés du fichier)
 # et les textes de l'installateur MSI.
 if NOM != NOM_CLIENT:
-    for chemin in ["flutter/windows/runner/Runner.rc", ".github/dss/msi/Package.fr-fr.wxl"]:
+    for chemin in ["flutter/windows/runner/Runner.rc", ".github/dss/msi/Package.fr-fr.wxl",
+                   ".github/dss/msi/Package.de-de.wxl", ".github/dss/msi/Package.en-us.wxl"]:
         fichier = pathlib.Path(chemin)
         contenu = fichier.read_text(encoding="utf-8")
         if NOM_CLIENT not in contenu:

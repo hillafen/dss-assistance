@@ -252,14 +252,41 @@ jobs:
             --custom-arp '{"Contact": {"msi": "ARPCONTACT", "v": "https://dss-informatique.fr/"}, "HelpLink": {"msi": "ARPHELPLINK", "v": "https://dss-informatique.fr/"}, "ReadMe": {"msi": "ARPREADME", "v": "https://github.com/hillafen/dss-assistance"}}'
           # Contrat DSS (FR, DE, EN) à la place du texte RustDesk renommé par preprocess.py.
           python ../../.github/dss/msi/contrat-rtf.py ../../res/dss Package/License.rtf
+          # Même code produit pour toutes les langues du MSI multilingue (nouveau à chaque compilation,
+          # comme le « * » de WiX, pour que la mise à jour remplace l'ancienne version).
+          python - <<'EOF'
+          import pathlib, uuid
+          p = pathlib.Path("Package/Package.wxs")
+          s = p.read_text(encoding="utf-8")
+          ancien = '<Package Name="$(var.Product)"'
+          if s.count(ancien) != 1:
+              raise SystemExit("Balise Package introuvable dans Package.wxs")
+          p.write_text(s.replace(ancien, f'<Package ProductCode="{str(uuid.uuid4()).upper()}" Name="$(var.Product)"'), encoding="utf-8")
+          EOF
 
       - name: Build msi
         run: |
           pushd ./res/msi
-          msbuild Package/Package.wixproj -p:BuildProjectReferences=false -p:Configuration=Release -p:Platform=$env:MSI_PLATFORM -p:Cultures=fr-FR /p:TargetVersion=Windows10
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $msi = Get-ChildItem ./Package/bin/*/Release/*/Package.msi | Select-Object -First 1
-          mv $msi.FullName ../../SignOutput/${{ matrix.fichier }}-${{ env.VERSION }}-x86_64.msi
+          # Client : un MSI par langue (contrat et image dans cette langue), réunis ensuite en un seul
+          # qui suit la langue de Windows : français, allemand, sinon anglais.
+          # Technicien : français seulement.
+          if ($env:DSS_VARIANTE -eq 'technicien') { $langues = @('fr') } else { $langues = @('en', 'fr', 'de') }
+          $cultures = @{ fr = 'fr-FR'; de = 'de-DE'; en = 'en-US' }
+          New-Item -ItemType Directory -Force dss-langues | Out-Null
+          foreach ($l in $langues) {
+            python ../../.github/dss/msi/contrat-rtf.py ../../res/dss Package/License.rtf $l
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $bmp = if ($l -eq 'fr') { 'WixUIDialogBmp.bmp' } else { "WixUIDialogBmp-$l.bmp" }
+            Copy-Item "../../.github/dss/msi/$bmp" Package/Resources/WixUIDialogBmp.bmp -Force
+            msbuild Package/Package.wixproj -p:BuildProjectReferences=false -p:Configuration=Release -p:Platform=$env:MSI_PLATFORM -p:Cultures=$($cultures[$l]) /p:TargetVersion=Windows10
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $msi = Get-ChildItem ./Package/bin/*/Release/*/Package.msi | Select-Object -First 1
+            Move-Item $msi.FullName "dss-langues/$l.msi"
+          }
+          if ($langues.Count -gt 1) {
+            & ../../.github/dss/msi/msi-multilingue.ps1 -Base dss-langues/en.msi -Langues @{ '1036' = 'dss-langues/fr.msi'; '1031' = 'dss-langues/de.msi' }
+          }
+          mv "dss-langues/$($langues[0]).msi" ../../SignOutput/${{ matrix.fichier }}-${{ env.VERSION }}-x86_64.msi
 
       - name: Empreintes SHA-256
         shell: bash

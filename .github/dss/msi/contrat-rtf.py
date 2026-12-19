@@ -5,7 +5,9 @@ pour l'installateur MSI, à partir de res/dss/contrat-*.txt.
 À lancer APRÈS preprocess.py, qui remplace « RustDesk » par le nom de
 l'application dans License.rtf (ce qui fausserait les crédits du contrat).
 
-Usage : contrat-rtf.py <dossier res/dss> <License.rtf à écrire>
+Usage : contrat-rtf.py <dossier res/dss> <License.rtf à écrire> [fr|de|en]
+Avec une langue : le contrat dans cette langue seulement (installateur multilingue,
+une version par langue). Sans langue : les trois, l'une sous l'autre.
 """
 import re
 import sys
@@ -44,10 +46,15 @@ def paragraphe(texte: str, gras: bool = False, taille: int = 18) -> str:
 def main() -> None:
     dossier = Path(sys.argv[1])
     cible = Path(sys.argv[2])
-    corps = [paragraphe(SOMMAIRE, gras=True)]
-    for code, titre in LANGUES:
+    langue = sys.argv[3] if len(sys.argv) > 3 else None
+    langues = [(c, t) for c, t in LANGUES if langue in (None, c)]
+    if not langues:
+        sys.exit(f"Langue inconnue : {langue}")
+    corps = [] if langue else [paragraphe(SOMMAIRE, gras=True)]
+    for code, titre in langues:
         texte = (dossier / f"contrat-{code}.txt").read_text(encoding="utf-8")
-        corps.append("{\\pard\\sa240\\par}\n")
+        if not langue:
+            corps.append("{\\pard\\sa240\\par}\n")
         corps.append(paragraphe(titre, gras=True, taille=24))
         for bloc in re.split(r"\n\s*\n", texte.strip()):
             lignes = bloc.split("\n")
@@ -59,8 +66,9 @@ def main() -> None:
                     ligne = "\u2022 " + ligne[2:]
                 corps.append(paragraphe(ligne))
     contenu = (
-        "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\\deflang1036"
-        "{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}\n\\f0\n"
+        "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\\deflang"
+        + {"fr": "1036", "de": "1031", "en": "1033"}.get(langue, "1036")
+        + "{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}\n\\f0\n"
         + "".join(corps)
         + "}\n"
     )
