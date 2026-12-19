@@ -11,7 +11,6 @@ import 'package:flutter_hbb/models/platform_model.dart';
 const Color _kDssMarine = Color(0xFF000457);
 const String _kDssPrives = 'dss-prives';
 const String _kDssJournal = 'dss-journal';
-const String _kDssDossierPair = 'dss-dossier';
 final RegExp _dssFormatDossier = RegExp(r'^D-\d{8}-\d{3}$');
 
 String _t(String cle) => translate('dss-texte:$cle');
@@ -70,17 +69,14 @@ Future<void> _dssJournaliser(String id, String dossier) async {
 /// sans question.
 Future<bool> dssDemanderDossier(BuildContext context, String id) async {
   if (dssEstPrive(id)) return true;
-  final precedent = await bind.mainGetPeerOption(id: id, key: _kDssDossierPair);
   while (true) {
     if (!context.mounted) return false;
     final dossier = await showDialog<String>(
       context: context,
-      builder: (_) => _DssSaisieDossier(id: id, initial: precedent),
+      builder: (_) => _DssSaisieDossier(id: id),
     );
     if (dossier == null) return false;
     if (dossier.isNotEmpty) {
-      await bind.mainSetPeerOption(
-          id: id, key: _kDssDossierPair, value: dossier);
       await _dssJournaliser(id, dossier);
       return true;
     }
@@ -117,16 +113,14 @@ Future<bool> dssDemanderDossier(BuildContext context, String id) async {
 
 class _DssSaisieDossier extends StatefulWidget {
   final String id;
-  final String initial;
-  const _DssSaisieDossier({required this.id, required this.initial});
+  const _DssSaisieDossier({required this.id});
 
   @override
   State<_DssSaisieDossier> createState() => _DssSaisieDossierState();
 }
 
 class _DssSaisieDossierState extends State<_DssSaisieDossier> {
-  late final TextEditingController _champ =
-      TextEditingController(text: widget.initial);
+  final TextEditingController _champ = TextEditingController();
   String? _erreur;
 
   void _valider() {
