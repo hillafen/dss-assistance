@@ -46,10 +46,6 @@ const MASQUES_CLIENT: &[&str] = &[
     "disable-udp",
 ];
 
-/// Version client : seuls les PC du technicien (ID « dss-tech01 », « dss-tech02 »…) peuvent se connecter.
-/// Attention : l'ID est déclaré par le PC qui se connecte, ce n'est pas une preuve d'identité.
-const LISTE_BLANCHE_ID: &str = "dss-tech*";
-
 /// Réglages masqués dans les deux versions.
 const MASQUES_TOUS: &[&str] = &[
     // La mise à jour automatique installerait RustDesk officiel à la place de DSS-Assistance.
@@ -96,7 +92,6 @@ pub fn appliquer() {
             m.insert("direct-server".into(), json!("N"));
             m.insert("allow-hide-cm".into(), json!("N"));
             m.insert("whitelist".into(), json!(""));
-            m.insert("id-whitelist".into(), json!(LISTE_BLANCHE_ID));
             m.insert("allow-websocket".into(), json!("N"));
             m.insert("allow-insecure-tls-fallback".into(), json!("N"));
             m.insert("disable-udp".into(), json!("N"));
