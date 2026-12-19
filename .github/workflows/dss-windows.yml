@@ -25,6 +25,7 @@ env:
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VERSION: "1.5.5"
+  DSS_APP_NAME: "DSS-Assistance"
   UPLOAD_ARTIFACT: "true"
 
 jobs:
@@ -191,13 +192,19 @@ jobs:
           name: topmostwindow-artifacts-x64
           path: "./rustdesk"
 
+      # DSS : l'exécutable porte le nom de l'application (DSS-Assistance.exe) ; l'installateur
+      # MSI et l'installation depuis la version portable s'attendent à <nom>.exe.
+      - name: Renommer l'exécutable en DSS-Assistance.exe
+        shell: bash
+        run: mv ./rustdesk/rustdesk.exe "./rustdesk/${{ env.DSS_APP_NAME }}.exe"
+
       - name: Build self-extracted executable
         shell: bash
         run: |
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/${{ env.DSS_APP_NAME }}.exe"
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/dss-assistance-${{ env.VERSION }}-x86_64.exe
@@ -214,13 +221,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           msbuild CustomActions/CustomActions.vcxproj -p:Configuration=Release -p:Platform=$env:MSI_PLATFORM /p:TargetVersion=Windows10
 
+      # DSS : installateur en français, au nom et aux images de DSS-Informatique.
+      # (bash pour passer le JSON tel quel, sans les règles de guillemets de PowerShell)
+      - name: Préparer le MSI DSS
+        shell: bash
+        run: |
+          mkdir -p res/msi/Package/Resources
+          cp .github/dss/msi/WixUIDialogBmp.bmp .github/dss/msi/WixUIBannerBmp.bmp res/msi/Package/Resources/
+          rm res/msi/Package/Language/*.wxl
+          cp .github/dss/msi/*.wxl res/msi/Package/Language/
+          cd res/msi
+          python preprocess.py --arp -d ../../rustdesk --app-name "$DSS_APP_NAME" --manufacturer "DSS-Informatique" \
+            --custom-arp '{"Contact": {"msi": "ARPCONTACT", "v": "https://dss-informatique.fr/"}, "HelpLink": {"msi": "ARPHELPLINK", "v": "https://dss-informatique.fr/"}, "ReadMe": {"msi": "ARPREADME", "v": "https://github.com/hillafen/dss-assistance"}}'
+
       - name: Build msi
         run: |
           pushd ./res/msi
-          python preprocess.py --arp -d ../../rustdesk
-          msbuild Package/Package.wixproj -p:BuildProjectReferences=false -p:Configuration=Release -p:Platform=$env:MSI_PLATFORM /p:TargetVersion=Windows10
+          msbuild Package/Package.wixproj -p:BuildProjectReferences=false -p:Configuration=Release -p:Platform=$env:MSI_PLATFORM -p:Cultures=fr-FR /p:TargetVersion=Windows10
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
+          $msi = Get-ChildItem ./Package/bin/*/Release/*/Package.msi | Select-Object -First 1
           mv $msi.FullName ../../SignOutput/dss-assistance-${{ env.VERSION }}-x86_64.msi
 
       - name: Empreintes SHA-256

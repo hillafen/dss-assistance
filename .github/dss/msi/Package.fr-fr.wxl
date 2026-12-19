@@ -1,0 +1,52 @@
+<!--
+DSS-Informatique : chaînes de l'installateur en français (copie traduite de Package.en-us.wxl).
+-->
+<WixLocalization Culture="fr-fr" Codepage="1252"
+	xmlns="http://wixtoolset.org/schemas/v4/wxl">
+
+	<String Id="SummaryCodepage" Value="1252" />
+	<String Id="ProductLanguage" Value="1036" />
+
+	<!-- General strings -->
+	<String Id="DowngradeError" Value="Une version plus récente de [ProductName] est déjà installée." />
+
+	<String Id="AR_Comment" Value="DSS-Assistance, l'assistance à distance de DSS-Informatique" />
+
+	<String Id="F_App" Value="DSS-Assistance" />
+	<String Id="F_App_Desc" Value="DSS-Assistance - installation du programme principal." />
+
+	<String Id="SC_Uninstall" Value="Désinstaller DSS-Assistance" />
+	<String Id="SC_Uninstall_Desc" Value="Supprime DSS-Assistance de l'ordinateur" />
+
+	<!-- Client related strings -->
+	<String Id="F_Client" Value="Client" />
+	<String Id="F_Client_Desc" Value="L'interface utilisateur." />
+	<String Id="F_LAVFilters" Value="LAV Filters" />
+	<String Id="F_LAVFilters_Desc" Value="Filtres DirectShow recommandés pour la lecture audio et vidéo." />
+
+	<String Id="SC_Client" Value="DSS-Assistance" />
+	<String Id="SC_Client_Desc" Value="Lancer DSS-Assistance." />
+
+	<String Id="SC_Client_Tray" Value="DSS-Assistance (zone de notification)" />
+	<String Id="SC_Client_Tray_Desc" Value="Lancer DSS-Assistance dans la zone de notification." />
+
+	<!-- Server related strings -->
+	<String Id="F_Server" Value="Service" />
+	<String Id="F_Server_Desc" Value="Le service de DSS-Assistance." />
+
+	<String Id="Service_DisplayName" Value="DSS-Assistance" />
+	<String Id="Service_Description" Value="Service d'assistance à distance de DSS-Informatique." />
+
+	<!-- Launch Conditions -->
+	<String Id="LC_OS" Value="[ProductName] nécessite au minimum Windows 7 / 2008 R2." />
+	<String Id="LC_ADMIN" Value="Vous devez être administrateur pour installer [ProductName]." />
+
+	<!-- User Interfaces -->
+	<String Id="AnotherAppDialogTitle" Value="Installation annulée."/>
+	<String Id="AnotherAppDialogDescription" Value="Le programme est déjà installé par une autre méthode. Désinstallez-le d'abord."/>
+
+	<String Id="MyInstallDirDlgDesktopShortcuts" Value="Créer une icône sur le bureau" />
+	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Créer les raccourcis du menu Démarrer" />
+	<String Id="MyInstallDirDlgPrinter" Value="Installer l'imprimante DSS-Assistance" />
+
+</WixLocalization>
