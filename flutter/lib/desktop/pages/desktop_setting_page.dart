@@ -1451,13 +1451,15 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   ),
                   enabled: tmpEnabled && !locked),
             if (usePassword) numericOneTimePassword,
-            if (usePassword) radios[1],
-            if (usePassword && !isChangePermanentPasswordDisabled())
+            if (usePassword && !_dssMasque('permanent-password')) radios[1],
+            if (usePassword &&
+                !isChangePermanentPasswordDisabled() &&
+                !_dssMasque('permanent-password'))
               _SubButton('Set permanent password', setPasswordDialog,
                   permEnabled && !locked),
             // if (usePassword)
             //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
-            if (usePassword) radios[2],
+            if (usePassword && !_dssMasque('permanent-password')) radios[2],
           ]);
         })));
   }

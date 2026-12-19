@@ -95,9 +95,21 @@ pub fn appliquer() {
             m.insert("allow-websocket".into(), json!("N"));
             m.insert("allow-insecure-tls-fallback".into(), json!("N"));
             m.insert("disable-udp".into(), json!("N"));
+            // Mot de passe à usage unique seulement : aucun accès permanent au PC du client.
+            m.insert("verification-method".into(), json!("use-temporary-password"));
         }
     }
     crate::common::appliquer_reglages_dss(imposes, true);
+
+    {
+        let mut durs = config::HARD_SETTINGS.write().unwrap();
+        // Pas de serveur de comptes : carnet d'adresses masqué dans les deux versions.
+        durs.insert("disable-ab".to_owned(), "Y".to_owned());
+        if !est_technicien() {
+            // Onglet Compte masqué chez le client.
+            durs.insert("disable-account".to_owned(), "Y".to_owned());
+        }
+    }
 
     if !est_technicien() {
         // Réception seule : le client ne peut pas se connecter à un autre PC. L'inversion
@@ -120,6 +132,11 @@ pub fn appliquer() {
         integres.insert("disable-change-id".to_owned(), "Y".to_owned());
         integres.insert("hide-server-settings".to_owned(), "Y".to_owned());
         integres.insert("hide-websocket-settings".to_owned(), "Y".to_owned());
+        // Mot de passe permanent : ni choix, ni bouton, ni modification possible.
+        integres.insert("disable-change-permanent-password".to_owned(), "Y".to_owned());
+        integres.insert("dss-masquer-permanent-password".to_owned(), "Y".to_owned());
+        // Onglet Imprimante masqué chez le client.
+        integres.insert("hide-remote-printer-settings".to_owned(), "Y".to_owned());
     }
 }
 
