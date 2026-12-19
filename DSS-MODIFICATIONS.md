@@ -22,3 +22,4 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 19/12/2026 | Version technicien en rouge (logo et couleurs), pour ne pas la confondre avec la version client | `.github/dss/technicien/`, `.github/dss/personnaliser.py` |
 | 19/12/2026 | Fenêtre d'accueil remise à la bonne taille après le contrat | `flutter/lib/desktop/pages/desktop_home_page.dart` |
 | 19/12/2026 | Installateur client multilingue : français, allemand, sinon anglais, selon la langue de Windows (contrat dans la même langue) ; installateur technicien en français | `.github/dss/msi/`, `.github/workflows/dss-windows.yml` |
+| 19/12/2026 | Mises à jour DSS (pas RustDesk) : fiche de version signée (ed25519), proposée à l'ouverture puis chaque jour, jamais pendant une session ; publication après approbation | `src/dss_maj.rs`, `flutter/lib/desktop/widgets/dss_maj.dart`, `.github/workflows/dss-publier.yml`, `.github/dss/maj/`, `res/dss/version.txt` |

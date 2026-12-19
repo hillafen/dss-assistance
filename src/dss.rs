@@ -148,6 +148,9 @@ pub fn traduction(lang: &str, cle: &str) -> Option<&'static str> {
     let libelle = cle
         .strip_prefix("dss-aide:")
         .or_else(|| cle.strip_prefix("dss-texte:"))?;
+    if libelle == "version" {
+        return Some(crate::dss_maj::version());
+    }
     if libelle == "commit" {
         // Version exacte des sources (AGPL) : commit compilé par GitHub Actions.
         return Some(option_env!("GITHUB_SHA").unwrap_or("dss"));
@@ -823,6 +826,44 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
         "prive-nom" => ("Nom (facultatif)", "Name (optional)", "Name (optional)"),
         "prive-exemple" => ("Par exemple : Maman", "Zum Beispiel: Mama", "For example: Mum"),
         "prive-oui" => ("Valider", "Bestätigen", "Confirm"),
+        "maj-titre" => (
+            "Mise à jour disponible",
+            "Update verfügbar",
+            "Update available",
+        ),
+        "maj-texte" => (
+            "Une nouvelle version de {app} est disponible : {version} (vous avez la {actuelle}).",
+            "Eine neue Version von {app} ist verfügbar: {version} (installiert ist {actuelle}).",
+            "A new version of {app} is available: {version} (you have {actuelle}).",
+        ),
+        "maj-autorisation" => (
+            "Windows va vous demander l'autorisation d'installer. Le programme se fermera pendant la mise à jour.",
+            "Windows wird Sie um die Erlaubnis zur Installation bitten. Das Programm wird während des Updates geschlossen.",
+            "Windows will ask for permission to install. The program will close during the update.",
+        ),
+        "maj-portable" => (
+            "Téléchargez la nouvelle version sur le site de DSS-Informatique.",
+            "Laden Sie die neue Version von der Website von DSS-Informatique herunter.",
+            "Download the new version from the DSS-Informatique website.",
+        ),
+        "maj-plus-tard" => ("Plus tard", "Später", "Later"),
+        "maj-installer" => ("Installer maintenant", "Jetzt installieren", "Install now"),
+        "maj-telecharger" => ("Télécharger", "Herunterladen", "Download"),
+        "maj-en-cours" => (
+            "Téléchargement et vérification de la mise à jour…",
+            "Update wird heruntergeladen und geprüft …",
+            "Downloading and checking the update…",
+        ),
+        "maj-occupe" => (
+            "Une session d'assistance est en cours : la mise à jour sera proposée plus tard.",
+            "Eine Fernwartungssitzung läuft: Das Update wird später angeboten.",
+            "A support session is in progress: the update will be offered later.",
+        ),
+        "maj-erreur" => (
+            "La mise à jour n'a pas pu être installée. Réessayez plus tard, ou téléchargez-la sur dss-informatique.fr.",
+            "Das Update konnte nicht installiert werden. Versuchen Sie es später erneut oder laden Sie es von dss-informatique.fr herunter.",
+            "The update could not be installed. Try again later, or download it from dss-informatique.fr.",
+        ),
         "contrat-fermer" => ("Fermer", "Schließen", "Close"),
         "contrat-accepter" => ("J’accepte", "Ich stimme zu", "I accept"),
         "contrat-refuser" => (

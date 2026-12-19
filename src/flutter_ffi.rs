@@ -2763,6 +2763,12 @@ pub fn main_get_printer_names() -> SyncReturn<String> {
 }
 
 pub fn main_get_common(key: String) -> String {
+    // DSS : mise à jour de DSS-Assistance / DSS-Technicien (voir dss_maj.rs).
+    if key == "dss-maj-verifier" {
+        return crate::dss_maj::verifier_json();
+    } else if key == "dss-maj-installer" {
+        return crate::dss_maj::installer();
+    }
     if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {

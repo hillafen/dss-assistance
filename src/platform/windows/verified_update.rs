@@ -149,6 +149,26 @@ pub(super) fn install_verified_msi(
     )
 }
 
+/// DSS : mise à jour par le MSI avec la seule barre de progression (/qb), sans les
+/// écrans de l'assistant (choix de la langue, contrat déjà accepté, dossier).
+pub fn install_verified_msi_dss(msi: &str, expected_sha256: &str) -> ResultType<()> {
+    let update = ProtectedInstallFile::copy_verified(Path::new(msi), expected_sha256)?;
+    let script = verified_msi_install_commands(update.path(), false)?;
+    let msiexec = "msiexec.exe /i \"%RUSTDESK_VERIFIED_MSI%\"";
+    if script.matches(msiexec).count() != 1 {
+        bail!("DSS : commande msiexec introuvable");
+    }
+    let script = script.replacen(msiexec, &format!("{msiexec} /qb DSS_LANGUE_CHOISIE=1"), 1);
+    run_cmds(
+        InstallCommands {
+            script,
+            files: vec![update],
+        },
+        false,
+        "update-msi",
+    )
+}
+
 fn clear_custom_client_staging_after_launch_failure(
     staging_dir: &Path,
     launch_result: &ResultType<()>,

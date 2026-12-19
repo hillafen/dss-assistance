@@ -14,6 +14,7 @@ import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/desktop/widgets/dss_contrat.dart';
+import 'package:flutter_hbb/desktop/widgets/dss_maj.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -49,6 +50,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   var watchIsInputMonitoring = false;
   var watchIsCanRecordAudio = false;
   Timer? _updateTimer;
+  Timer? _dssMajTimer;
   bool isCardClosed = false;
 
   final RxBool _editHover = false.obs;
@@ -879,13 +881,23 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       // DSS : après le contrat, on remesure l’accueil et on remet la fenêtre
       // à la bonne taille (les cartes d’aide ont pu arriver pendant la lecture).
       if (affiche && bind.isIncomingOnly()) {
-        for (final ms in const [0, 300, 1000]) {
-          await Future.delayed(Duration(milliseconds: ms));
-          if (!mounted) return;
-          _updateWindowSize(forcer: true);
-        }
+        await _dssRemesurer();
       }
+      // DSS : recherche d’une nouvelle version DSS à l’ouverture, puis chaque jour.
+      if (!mounted) return;
+      if (await dssVerifierMaj(context)) await _dssRemesurer();
+      _dssMajTimer = Timer.periodic(const Duration(hours: 24), (_) async {
+        if (mounted && await dssVerifierMaj(context)) await _dssRemesurer();
+      });
     });
+  }
+
+  Future<void> _dssRemesurer() async {
+    for (final ms in const [0, 300, 1000]) {
+      await Future.delayed(Duration(milliseconds: ms));
+      if (!mounted) return;
+      _updateWindowSize(forcer: true);
+    }
   }
 
   _updateWindowSize({bool forcer = false}) {
@@ -898,7 +910,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (forcer || size != imcomingOnlyHomeSize) {
         imcomingOnlyHomeSize = size;
         // DSS : pendant le contrat on mémorise la taille sans toucher la fenêtre.
-        if (!dssContratOuvert) {
+        if (!dssContratOuvert && !dssMajOuverte) {
           windowManager.setSize(getIncomingOnlyHomeSize());
         }
       }
@@ -910,6 +922,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     _uniLinksSubscription?.cancel();
     Get.delete<RxBool>(tag: 'stop-service');
     _updateTimer?.cancel();
+    _dssMajTimer?.cancel();
+    dssArreterMaj();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

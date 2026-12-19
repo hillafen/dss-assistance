@@ -2060,6 +2060,12 @@ pub mod sessions {
         static ref SESSIONS: RwLock<HashMap<(String, ConnType), FlutterSession>> = Default::default();
     }
 
+    // DSS : pas de mise à jour pendant une session.
+    #[inline]
+    pub fn nombre_de_sessions() -> usize {
+        SESSIONS.read().unwrap().len()
+    }
+
     #[inline]
     pub fn get_session_count(peer_id: String, conn_type: ConnType) -> usize {
         SESSIONS
