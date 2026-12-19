@@ -136,6 +136,22 @@ jobs:
           fi
         shell: bash
 
+      # DSS : GitHub coupe parfois les connexions (timeouts sur les dépôts git des
+      # dépendances). On télécharge les dépendances Rust à part, avec reprises,
+      # pour que la compilation ne tombe pas sur une coupure passagère.
+      - name: Télécharger les dépendances Rust (avec reprises)
+        shell: bash
+        env:
+          CARGO_NET_RETRY: "10"
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          for i in 1 2 3 4; do
+            cargo fetch --locked && exit 0
+            echo "cargo fetch : tentative $i échouée, nouvel essai dans 60 s"
+            sleep 60
+          done
+          exit 1
+
       - name: Build rustdesk
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
