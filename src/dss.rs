@@ -126,7 +126,9 @@ pub fn appliquer() {
 /// Texte d'une bulle d'aide DSS (clé « dss-aide:<libellé> »).
 /// Français si la langue est le français, allemand si c'est l'allemand, anglais sinon.
 pub fn traduction(lang: &str, cle: &str) -> Option<&'static str> {
-    let libelle = cle.strip_prefix("dss-aide:")?;
+    let libelle = cle
+        .strip_prefix("dss-aide:")
+        .or_else(|| cle.strip_prefix("dss-texte:"))?;
     let (fr, de, en) = aide(libelle)?;
     Some(match lang {
         "fr" => fr,
@@ -692,6 +694,22 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Les programmes lancés dans le terminal distant peuvent écrire dans votre presse-papiers.",
             "Im entfernten Terminal gestartete Programme dürfen in Ihre Zwischenablage schreiben.",
             "Programs run in the remote terminal may write to your clipboard.",
+        ),
+        // ----- Textes DSS (onglet À propos) -----
+        "Code source" => (
+            "Code source (licence AGPL)",
+            "Quellcode (AGPL-Lizenz)",
+            "Source code (AGPL licence)",
+        ),
+        "bandeau" => (
+            "Personnalisé par DSS-Informatique, à partir du logiciel libre RustDesk.",
+            "Angepasst von DSS-Informatique, auf Basis der freien Software RustDesk.",
+            "Customised by DSS-Informatique, based on the free software RustDesk.",
+        ),
+        "slogan" => (
+            "L'assistance à distance de DSS-Informatique",
+            "Die Fernwartung von DSS-Informatique",
+            "Remote support by DSS-Informatique",
         ),
         _ => return None,
     })
