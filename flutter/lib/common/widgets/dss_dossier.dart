@@ -7,10 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/utils/http_service.dart' as http;
 
 const Color _kDssMarine = Color(0xFF000457);
 const String _kDssPrives = 'dss-prives';
 const String _kDssJournal = 'dss-journal';
+const String _kDssJeton = 'dss-jeton-gestion';
+const String _kDssAdresseGestion =
+    'https://gestion.dss-informatique.com/api/assistance/dossiers/';
 final RegExp _dssFormatDossier = RegExp(r'^D-\d{8}-\d{3}$');
 
 String _t(String cle) => translate('dss-texte:$cle');
@@ -51,7 +55,7 @@ Future<void> dssRetirerPrive(String id) async {
 }
 
 /// Journal « date, ID, dossier » en attente d'envoi à serveur01 (réseau local).
-Future<void> _dssJournaliser(String id, String dossier) async {
+Future<void> _dssJournaliser(String id, String dossier, bool verifie) async {
   List<dynamic> journal = [];
   try {
     final v = bind.mainGetLocalOption(key: _kDssJournal);
@@ -61,8 +65,34 @@ Future<void> _dssJournaliser(String id, String dossier) async {
     'date': DateTime.now().toUtc().toIso8601String(),
     'id': id,
     'dossier': dossier,
+    'verifie': verifie,
   });
   await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(journal));
+}
+
+/// Existence du dossier dans DSS Gestion : true, false, ou null si la
+/// vérification est impossible (pas de jeton, pas de réseau, erreur).
+Future<bool?> _dssVerifierDossier(String dossier) async {
+  final jeton = bind.mainGetLocalOption(key: _kDssJeton).trim();
+  if (jeton.isEmpty) return null;
+  try {
+    final r =
+        await http.get(Uri.parse('$_kDssAdresseGestion$dossier'), headers: {
+      'Authorization': 'Bearer $jeton',
+      'X-DSS-Jeton': jeton,
+    });
+    if (r.statusCode != 200) return null;
+    final existe = (jsonDecode(r.body) as Map)['existe'];
+    return existe is bool ? existe : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+class _DssChoix {
+  final String dossier;
+  final bool verifie;
+  const _DssChoix(this.dossier, this.verifie);
 }
 
 /// Vrai si la connexion peut partir. Les PC de la rubrique « Privé » passent
@@ -71,13 +101,36 @@ Future<bool> dssDemanderDossier(BuildContext context, String id) async {
   if (dssEstPrive(id)) return true;
   while (true) {
     if (!context.mounted) return false;
-    final dossier = await showDialog<String>(
+    final choix = await showDialog<_DssChoix>(
       context: context,
       builder: (_) => _DssSaisieDossier(id: id),
     );
-    if (dossier == null) return false;
-    if (dossier.isNotEmpty) {
-      await _dssJournaliser(id, dossier);
+    if (choix == null) return false;
+    if (choix.dossier.isNotEmpty) {
+      if (!choix.verifie) {
+        if (!context.mounted) return false;
+        final quandMeme = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Row(children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_t('dossier-attention'))),
+            ]),
+            content: Text(_t('dossier-non-verifie')),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.of(c).pop(false),
+                  child: Text(_t('dossier-retour'))),
+              ElevatedButton(
+                  onPressed: () => Navigator.of(c).pop(true),
+                  child: Text(_t('dossier-continuer-non-verifie'))),
+            ],
+          ),
+        );
+        if (quandMeme != true) continue;
+      }
+      await _dssJournaliser(id, choix.dossier, choix.verifie);
       return true;
     }
     if (!context.mounted) return false;
@@ -122,16 +175,33 @@ class _DssSaisieDossier extends StatefulWidget {
 class _DssSaisieDossierState extends State<_DssSaisieDossier> {
   final TextEditingController _champ = TextEditingController();
   String? _erreur;
+  bool _enCours = false;
 
-  void _valider() {
+  Future<void> _valider() async {
+    if (_enCours) return;
     final v = _champ.text.trim().toUpperCase();
     if (v.isEmpty) {
-      Navigator.of(context).pop('');
-    } else if (_dssFormatDossier.hasMatch(v)) {
-      Navigator.of(context).pop(v);
-    } else {
-      setState(() => _erreur = _t('dossier-format'));
+      Navigator.of(context).pop(const _DssChoix('', false));
+      return;
     }
+    if (!_dssFormatDossier.hasMatch(v)) {
+      setState(() => _erreur = _t('dossier-format'));
+      return;
+    }
+    setState(() {
+      _enCours = true;
+      _erreur = null;
+    });
+    final existe = await _dssVerifierDossier(v);
+    if (!mounted) return;
+    if (existe == false) {
+      setState(() {
+        _enCours = false;
+        _erreur = _t('dossier-inconnu');
+      });
+      return;
+    }
+    Navigator.of(context).pop(_DssChoix(v, existe == true));
   }
 
   @override
@@ -164,13 +234,19 @@ class _DssSaisieDossierState extends State<_DssSaisieDossier> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _enCours ? null : () => Navigator.of(context).pop(),
             child: Text(translate('Cancel'))),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
               backgroundColor: _kDssMarine, foregroundColor: Colors.white),
-          onPressed: _valider,
-          child: Text(translate('Connect')),
+          onPressed: _enCours ? null : _valider,
+          child: _enCours
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+              : Text(translate('Connect')),
         ),
       ],
     );
@@ -220,6 +296,77 @@ class _DssRangerPriveState extends State<_DssRangerPrive> {
           child: Text(_t('prive-oui')),
         ),
       ],
+    );
+  }
+}
+
+/// Paramètres → Général (version technicien) : jeton « technicien » de DSS Gestion,
+/// qui sert seulement à vérifier qu'un n° de dossier existe.
+class DssJetonGestion extends StatefulWidget {
+  const DssJetonGestion({Key? key}) : super(key: key);
+
+  @override
+  State<DssJetonGestion> createState() => _DssJetonGestionState();
+}
+
+class _DssJetonGestionState extends State<DssJetonGestion> {
+  final TextEditingController _champ = TextEditingController();
+  bool _enregistre = bind.mainGetLocalOption(key: _kDssJeton).isNotEmpty;
+
+  @override
+  void dispose() {
+    _champ.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enregistrer(String valeur) async {
+    await bind.mainSetLocalOption(key: _kDssJeton, value: valeur.trim());
+    _champ.clear();
+    setState(() => _enregistre = valeur.trim().isNotEmpty);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_t(_enregistre ? 'jeton-present' : 'jeton-absent')),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _champ,
+                obscureText: true,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: _t('jeton-champ'),
+                  hintText: 'dsst_...',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (_champ.text.trim().startsWith('dsst_')) {
+                  _enregistrer(_champ.text);
+                } else {
+                  showToast(_t('jeton-format'));
+                }
+              },
+              child: Text(translate('Save')),
+            ),
+            if (_enregistre) ...[
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => _enregistrer(''),
+                child: Text(translate('Delete')),
+              ),
+            ],
+          ]),
+        ],
+      ),
     );
   }
 }

@@ -770,6 +770,42 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Kein Auftrag zugeordnet. Möchten Sie fortfahren?",
             "No job assigned. Do you want to continue?",
         ),
+        "dossier-inconnu" => (
+            "Dossier inconnu dans DSS Gestion",
+            "Auftrag in DSS Gestion unbekannt",
+            "Job not found in DSS Gestion",
+        ),
+        "dossier-non-verifie" => (
+            "Le dossier n'a pas pu être vérifié dans DSS Gestion (pas de jeton, pas de réseau ou serveur indisponible). Continuer quand même ? Il sera noté « non vérifié ».",
+            "Der Auftrag konnte in DSS Gestion nicht geprüft werden (kein Token, kein Netz oder Server nicht erreichbar). Trotzdem fortfahren? Er wird als „nicht geprüft“ vermerkt.",
+            "The job could not be checked in DSS Gestion (no token, no network or server unavailable). Continue anyway? It will be logged as “not checked”.",
+        ),
+        "dossier-continuer-non-verifie" => (
+            "Continuer sans vérification",
+            "Ohne Prüfung fortfahren",
+            "Continue without checking",
+        ),
+        "gestion-titre" => ("DSS Gestion", "DSS Gestion", "DSS Gestion"),
+        "jeton-present" => (
+            "Jeton technicien enregistré : les n° de dossier sont vérifiés.",
+            "Techniker-Token gespeichert: Auftragsnummern werden geprüft.",
+            "Technician token saved: job numbers are checked.",
+        ),
+        "jeton-absent" => (
+            "Aucun jeton : les n° de dossier ne sont pas vérifiés.",
+            "Kein Token: Auftragsnummern werden nicht geprüft.",
+            "No token: job numbers are not checked.",
+        ),
+        "jeton-champ" => (
+            "Jeton technicien (dans KeePassXC)",
+            "Techniker-Token (in KeePassXC)",
+            "Technician token (in KeePassXC)",
+        ),
+        "jeton-format" => (
+            "Le jeton technicien commence par dsst_",
+            "Das Techniker-Token beginnt mit dsst_",
+            "The technician token starts with dsst_",
+        ),
         "dossier-retour" => ("Retour", "Zurück", "Back"),
         "dossier-continuer-sans" => (
             "Continuer sans dossier",
