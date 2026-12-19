@@ -3,6 +3,10 @@ import sys
 icon = Image.open(sys.argv[1]).convert("RGBA")
 out = sys.argv[2]
 NAVY=(0,4,87); GREEN=(31,122,46); LIGHT=(231,245,234); WHITE=(255,255,255)
+SOUS_TITRE="Assistance à distance"
+if "--technicien" in sys.argv:
+    # DSS-Technicien : rouge #c0392b (accent) et #fdecea (fond clair), comme les alertes de DSS Gestion
+    GREEN=(192,57,43); LIGHT=(253,236,234); SOUS_TITRE="Version technicien"
 bold="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 reg="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
@@ -24,7 +28,7 @@ f1=ImageFont.truetype(bold,15); f2=ImageFont.truetype(reg,11)
 def ctext(y,s,f,col):
     w=dr.textlength(s,font=f); dr.text(((160-w)/2,y),s,font=f,fill=col)
 ctext(205,"DSS-Informatique",f1,NAVY)
-ctext(226,"Assistance à distance",f2,GREEN)
+ctext(226,SOUS_TITRE,f2,GREEN)
 on_white(d).save(f"{out}/WixUIDialogBmp.bmp")
 
 # Bannière 493x58 : texte WiX à gauche sur blanc, logo à droite

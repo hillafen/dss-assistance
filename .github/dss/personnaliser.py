@@ -40,3 +40,40 @@ if NOM != NOM_CLIENT:
             sys.exit(f"{NOM_CLIENT} introuvable dans {chemin}")
         fichier.write_text(contenu.replace(NOM_CLIENT, NOM), encoding="utf-8")
         print(f"{chemin} : {NOM_CLIENT} remplacé par {NOM}")
+
+# Version technicien : logo et couleurs rouges (logo rouge de DSS Gestion), pour ne jamais
+# confondre les deux applications. Le bleu marine #000457 ne change pas.
+if os.environ.get("DSS_VARIANTE") == "technicien":
+    import shutil
+
+    rouges = pathlib.Path(".github/dss/technicien")
+    copies = {
+        "flutter/assets/icon.svg": "flutter/assets/icon.svg",
+        "flutter/windows/runner/resources/app_icon.ico": "flutter/windows/runner/resources/app_icon.ico",
+        "msi/WixUIBannerBmp.bmp": ".github/dss/msi/WixUIBannerBmp.bmp",
+        "msi/WixUIDialogBmp.bmp": ".github/dss/msi/WixUIDialogBmp.bmp",
+    }
+    for nom in ["32x32.png", "64x64.png", "128x128.png", "128x128@2x.png", "icon.png",
+                "mac-icon.png", "icon.ico", "tray-icon.ico"]:
+        copies[f"res/{nom}"] = f"res/{nom}"
+    for source, cible in copies.items():
+        if not pathlib.Path(cible).exists():
+            sys.exit(f"Fichier vert introuvable : {cible}")
+        shutil.copyfile(rouges / source, cible)
+    print(f"{len(copies)} icônes et images rouges copiées")
+
+    # Vert DSS #1F7A2E (accent, boutons, dégradés) et #2E9E44 (ID) deviennent le rouge #C0392B
+    # de DSS Gestion (contraste 5,4 sur blanc). Les transparences 77 et AA sont gardées.
+    couleurs = {"1F7A2E": "C0392B", "2E9E44": "C0392B"}
+    total = 0
+    for fichier in pathlib.Path("flutter/lib").rglob("*.dart"):
+        contenu = fichier.read_text(encoding="utf-8")
+        nouveau = contenu
+        for vert, rouge in couleurs.items():
+            nouveau = re.sub(vert, rouge, nouveau, flags=re.IGNORECASE)
+        if nouveau != contenu:
+            total += sum(len(re.findall(v, contenu, flags=re.IGNORECASE)) for v in couleurs)
+            fichier.write_text(nouveau, encoding="utf-8")
+            print(f"{fichier} : couleurs passées en rouge")
+    if total < 7:
+        sys.exit(f"Seulement {total} couleurs vertes trouvées, 7 attendues : vérifier personnaliser.py")
