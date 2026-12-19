@@ -41,6 +41,9 @@ const MASQUES_CLIENT: &[&str] = &[
     "whitelist",
     "id-whitelist",
     "2fa",
+    // Onglet Réseau
+    "allow-insecure-tls-fallback",
+    "disable-udp",
 ];
 
 /// Version client : seuls les PC du technicien (ID « dss-tech01 », « dss-tech02 »…) peuvent se connecter.
@@ -92,6 +95,9 @@ pub fn appliquer() {
             m.insert("allow-hide-cm".into(), json!("N"));
             m.insert("whitelist".into(), json!(""));
             m.insert("id-whitelist".into(), json!(LISTE_BLANCHE_ID));
+            m.insert("allow-websocket".into(), json!("N"));
+            m.insert("allow-insecure-tls-fallback".into(), json!("N"));
+            m.insert("disable-udp".into(), json!("N"));
         }
     }
     crate::common::appliquer_reglages_dss(imposes, true);
@@ -106,6 +112,8 @@ pub fn appliquer() {
             integres.insert(format!("dss-masquer-{cle}"), "Y".to_owned());
         }
         integres.insert("disable-change-id".to_owned(), "Y".to_owned());
+        integres.insert("hide-server-settings".to_owned(), "Y".to_owned());
+        integres.insert("hide-websocket-settings".to_owned(), "Y".to_owned());
     }
 }
 
@@ -436,6 +444,37 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Un code PIN, plutôt que le compte administrateur Windows, protège l'accès à ces réglages.",
             "Eine PIN statt des Windows-Administratorkontos schützt den Zugang zu diesen Einstellungen.",
             "A PIN, instead of the Windows administrator account, protects access to these settings.",
+        ),
+        // ----- Onglet Réseau -----
+        "Network" => (
+            "Comment ce PC joint le serveur DSS-Informatique. À ne modifier que sur demande de DSS-Informatique.",
+            "Wie dieser PC den Server von DSS-Informatique erreicht. Nur auf Anweisung von DSS-Informatique ändern.",
+            "How this PC reaches the DSS-Informatique server. Change only if DSS-Informatique asks you to.",
+        ),
+        "ID/Relay Server" => (
+            "Adresse et clé du serveur DSS-Informatique. Ne jamais les changer à la demande d'un inconnu : il pourrait prendre la main sur ce PC.",
+            "Adresse und Schlüssel des Servers von DSS-Informatique. Niemals auf Wunsch eines Unbekannten ändern: Er könnte diesen PC übernehmen.",
+            "Address and key of the DSS-Informatique server. Never change them because a stranger asks: they could take over this PC.",
+        ),
+        "Socks5/Http(s) Proxy" => (
+            "Passe par un serveur proxy pour sortir sur Internet. Utile seulement dans une entreprise qui l'impose.",
+            "Nutzt einen Proxyserver für den Internetzugang. Nur in Unternehmen nötig, die das vorschreiben.",
+            "Goes through a proxy server to reach the Internet. Only needed in a company that requires one.",
+        ),
+        "Use WebSocket" => (
+            "Connexion par WebSocket, en relais uniquement. Non pris en charge par le serveur DSS-Informatique : à laisser décoché.",
+            "Verbindung über WebSocket, nur über Relay. Vom Server von DSS-Informatique nicht unterstützt: deaktiviert lassen.",
+            "Connects over WebSocket, relay only. Not supported by the DSS-Informatique server: leave it off.",
+        ),
+        "Allow insecure TLS fallback" => (
+            "Accepterait un certificat de sécurité invalide si la vérification échoue. Dangereux : à laisser décoché.",
+            "Würde ein ungültiges Sicherheitszertifikat akzeptieren, wenn die Prüfung fehlschlägt. Gefährlich: deaktiviert lassen.",
+            "Would accept an invalid security certificate if the check fails. Dangerous: leave it off.",
+        ),
+        "Disable UDP" => (
+            "N'utilise que TCP pour joindre le serveur. Non pris en charge par le serveur DSS-Informatique : à laisser décoché.",
+            "Nutzt nur TCP, um den Server zu erreichen. Vom Server von DSS-Informatique nicht unterstützt: deaktiviert lassen.",
+            "Uses TCP only to reach the server. Not supported by the DSS-Informatique server: leave it off.",
         ),
         _ => return None,
     })

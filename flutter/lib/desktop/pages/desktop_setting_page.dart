@@ -1865,7 +1865,18 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
       bool showTooltip = false,
       String tooltipMessage = '',
     }) {
-      final titleWidget = showTooltip
+      final dssAide = _dssAide(title);
+      final titleWidget = dssAide != null
+          ? Row(children: [
+              Flexible(
+                child: Text(
+                  translate(title),
+                  style: TextStyle(fontSize: _kContentFontSize),
+                ),
+              ),
+              dssAide,
+            ])
+          : showTooltip
           ? Row(
               children: [
                 Tooltip(
@@ -1969,6 +1980,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
                     } else {
                       return Column(
                         children: [
+                          if (!_dssMasque(kOptionAllowInsecureTLSFallback)) ...[
                           if (!hideServer || !hideProxy || !hideWebSocket)
                             divider,
                           switchWidget(
@@ -1976,8 +1988,10 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
                               'Allow insecure TLS fallback',
                               'allow-insecure-tls-fallback-tip',
                               kOptionAllowInsecureTLSFallback),
-                          if (!outgoingOnly) divider,
-                          if (!outgoingOnly)
+                          ],
+                          if (!outgoingOnly && !_dssMasque(kOptionDisableUdp))
+                            divider,
+                          if (!outgoingOnly && !_dssMasque(kOptionDisableUdp))
                             listTile(
                               icon: Icons.lan_outlined,
                               title: 'Disable UDP',
