@@ -49,4 +49,8 @@ DSS-Informatique: installer strings in English (translated from Package.fr-fr.wx
 	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Create Start menu shortcuts" />
 	<String Id="MyInstallDirDlgPrinter" Value="Install the DSS-Assistance printer" />
 
+	<!-- DSS : choix de la langue (DssLangueDlg.wxs) -->
+	<String Id="DssLangueTitre" Value="{\WixUI_Font_Bigger}Installation language" />
+	<String Id="DssLangueTexte" Value="Windows chose this language. You can choose another one:" />
+
 </WixLocalization>

@@ -49,4 +49,8 @@ DSS-Informatique : chaînes de l'installateur en français (copie traduite de Pa
 	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Créer les raccourcis du menu Démarrer" />
 	<String Id="MyInstallDirDlgPrinter" Value="Installer l'imprimante DSS-Assistance" />
 
+	<!-- DSS : choix de la langue (DssLangueDlg.wxs) -->
+	<String Id="DssLangueTitre" Value="{\WixUI_Font_Bigger}Langue de l'installation" />
+	<String Id="DssLangueTexte" Value="Windows a choisi cette langue. Vous pouvez en choisir une autre :" />
+
 </WixLocalization>

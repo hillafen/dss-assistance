@@ -1,0 +1,46 @@
+<!--
+DSS-Informatique : choix de la langue au début de l'installateur client (français, allemand, anglais).
+Windows propose déjà sa langue (transformations de langue incorporées, voir msi-multilingue.ps1).
+Si l'utilisateur en choisit une autre, l'installateur se relance dans cette langue
+(ProductLanguage=<code> sur la ligne de commande choisit la transformation incorporée).
+Copié dans res/msi/Package/UI/ par le workflow, pour la version client seulement.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+    <Fragment>
+        <Property Id="DSS_LANGUE" Value="!(loc.ProductLanguage)" />
+        <CustomAction Id="DssRelancerDansLaLangue" Directory="TARGETDIR" Return="asyncNoWait" Impersonate="yes"
+            ExeCommand="&quot;[SystemFolder]msiexec.exe&quot; /i &quot;[OriginalDatabase]&quot; ProductLanguage=[DSS_LANGUE] DSS_LANGUE_CHOISIE=1" />
+
+        <UI Id="DssLangue">
+            <Dialog Id="DssLangueDlg" Width="370" Height="270" Title="!(loc.WelcomeDlg_Title)">
+                <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+                    <Publish Property="DSS_RELANCE" Value="1" Order="1" Condition="DSS_LANGUE &lt;&gt; ProductLanguage" />
+                    <Publish Event="DoAction" Value="DssRelancerDansLaLangue" Order="2" Condition="DSS_LANGUE &lt;&gt; ProductLanguage" />
+                    <Publish Event="EndDialog" Value="Exit" Order="3" Condition="DSS_LANGUE &lt;&gt; ProductLanguage" />
+                    <Publish Event="EndDialog" Value="Return" Order="4" Condition="DSS_LANGUE = ProductLanguage" />
+                </Control>
+                <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+                    <Publish Event="SpawnDialog" Value="CancelDlg" />
+                </Control>
+                <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.WelcomeDlgBitmap)" />
+                <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+                <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+                <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Text="!(loc.DssLangueTitre)" />
+                <Control Id="Description" Type="Text" X="135" Y="62" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Text="!(loc.DssLangueTexte)" />
+                <Control Id="Langues" Type="RadioButtonGroup" X="135" Y="110" Width="220" Height="64" Property="DSS_LANGUE">
+                    <RadioButtonGroup Property="DSS_LANGUE">
+                        <RadioButton Value="1036" X="0" Y="0" Width="200" Height="16" Text="Français" />
+                        <RadioButton Value="1031" X="0" Y="22" Width="200" Height="16" Text="Deutsch" />
+                        <RadioButton Value="1033" X="0" Y="44" Width="200" Height="16" Text="English" />
+                    </RadioButtonGroup>
+                </Control>
+            </Dialog>
+
+            <InstallUISequence>
+                <Show Dialog="DssLangueDlg" Before="WelcomeDlg" Condition="NOT Installed AND NOT DSS_LANGUE_CHOISIE" />
+                <!-- Pas de message « installation interrompue » quand on se relance dans une autre langue. -->
+                <Show Dialog="UserExit" OnExit="cancel" Condition="NOT DSS_RELANCE" />
+            </InstallUISequence>
+        </UI>
+    </Fragment>
+</Wix>

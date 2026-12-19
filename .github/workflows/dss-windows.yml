@@ -263,6 +263,19 @@ jobs:
               raise SystemExit("Balise Package introuvable dans Package.wxs")
           p.write_text(s.replace(ancien, f'<Package ProductCode="{str(uuid.uuid4()).upper()}" Name="$(var.Product)"'), encoding="utf-8")
           EOF
+          # Client : écran de choix de la langue au début de l'installation.
+          if [ "$DSS_VARIANTE" != "technicien" ]; then
+            cp ../../.github/dss/msi/DssLangueDlg.wxs Package/UI/
+            python - <<'EOF'
+          import pathlib
+          p = pathlib.Path("Package/Package.wxs")
+          s = p.read_text(encoding="utf-8")
+          ancien = '<ui:WixUI Id="UI_MyInstallDialog" InstallDirectory="INSTALLFOLDER_INNER" />'
+          if s.count(ancien) != 1:
+              raise SystemExit("WixUI introuvable dans Package.wxs")
+          p.write_text(s.replace(ancien, ancien + '\n\t\t<UIRef Id="DssLangue" />'), encoding="utf-8")
+          EOF
+          fi
 
       - name: Build msi
         run: |

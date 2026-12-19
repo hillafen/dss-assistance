@@ -1,0 +1,17 @@
+<!-- DSS-Informatique : petit MSI d'essai pour vérifier l'installateur multilingue (workflow dss-essai-msi.yml). -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="DSS-Essai" Version="1.0.0" Manufacturer="DSS-Informatique" Language="!(loc.ProductLanguage)"
+           UpgradeCode="6B1D3C8E-2D7A-4F0B-9C55-0E5A1D2B7C11" ProductCode="$(var.ProductCode)" Scope="perMachine">
+    <SummaryInformation Codepage="!(loc.SummaryCodepage)" />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="DSS-Essai" />
+    </StandardDirectory>
+    <Component Directory="INSTALLFOLDER">
+      <File Source="lisezmoi.txt" />
+    </Component>
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UIRef Id="DssLangue" />
+  </Package>
+</Wix>

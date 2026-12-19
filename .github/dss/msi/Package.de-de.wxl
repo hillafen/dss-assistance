@@ -49,4 +49,8 @@ DSS-Informatique : Texte des Installationsprogramms auf Deutsch (übersetzt aus 
 	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Verknüpfungen im Startmenü erstellen" />
 	<String Id="MyInstallDirDlgPrinter" Value="Drucker DSS-Assistance installieren" />
 
+	<!-- DSS : choix de la langue (DssLangueDlg.wxs) -->
+	<String Id="DssLangueTitre" Value="{\WixUI_Font_Bigger}Sprache der Installation" />
+	<String Id="DssLangueTexte" Value="Windows hat diese Sprache gewählt. Sie können eine andere wählen:" />
+
 </WixLocalization>
