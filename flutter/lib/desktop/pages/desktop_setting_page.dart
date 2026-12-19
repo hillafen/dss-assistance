@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/desktop/widgets/dss_contrat.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
@@ -2702,13 +2703,29 @@ class _AboutState extends State<_About> {
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
-              // DSS : lien vers les sources, exigé par la licence AGPL.
+              // DSS : sources de cette version exacte et licence complète, exigées par l'AGPL.
               InkWell(
                   onTap: () {
-                    launchUrlString('https://github.com/hillafen/dss-assistance');
+                    launchUrlString(
+                        'https://github.com/hillafen/dss-assistance/tree/${translate('dss-texte:commit')}');
                   },
                   child: Text(
                     translate('dss-texte:Code source'),
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () {
+                    launchUrlString(
+                        'https://github.com/hillafen/dss-assistance/blob/${translate('dss-texte:commit')}/LICENCE');
+                  },
+                  child: Text(
+                    translate('dss-texte:licence-agpl'),
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () => dssAfficherContrat(context),
+                  child: Text(
+                    translate('dss-texte:conditions'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(

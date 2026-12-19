@@ -209,7 +209,11 @@ jobs:
       # MSI et l'installation depuis la version portable s'attendent à <nom>.exe.
       - name: Renommer l'exécutable en ${{ matrix.nom }}.exe
         shell: bash
-        run: mv ./rustdesk/rustdesk.exe "./rustdesk/${{ env.DSS_APP_NAME }}.exe"
+        run: |
+          mv ./rustdesk/rustdesk.exe "./rustdesk/${{ env.DSS_APP_NAME }}.exe"
+          # Licence AGPL complète et liste des modifications, installées avec le programme.
+          cp LICENCE ./rustdesk/LICENCE.txt
+          cp DSS-MODIFICATIONS.md ./rustdesk/DSS-MODIFICATIONS.md
 
       - name: Build self-extracted executable
         shell: bash

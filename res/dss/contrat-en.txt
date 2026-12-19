@@ -1,28 +1,36 @@
-Please read this agreement in full. By clicking “I accept”, you agree to its terms.
+Version 1.0 of 19 December 2026
 
-1. Who provides the software
-DSS-Assistance is provided by DSS-Informatique, computer repair services, sole proprietorship of Sébastien Dos Santos, 2C rue du Kammerfelsen, 57960 Soucht, France, SIRET 512 631 615 00055, RCS Sarreguemines, hereinafter “DSS-Informatique”. Contact: contact@dss-informatique.fr, +33 6 23 60 64 59.
+Please read this document in full. It sets out the licence of the DSS-Assistance software and the terms of the DSS-Informatique remote support service.
 
-2. Licence
-DSS-Assistance is based on RustDesk, free software released under the GNU Affero General Public License version 3 (AGPL-3.0). You may use, copy, modify and redistribute it under the terms of that licence, which this agreement does not restrict. The source code is available at https://github.com/hillafen/dss-assistance. RustDesk is © Purslane Tech Pte. Ltd. and contributors.
+1. Who provides the service
+DSS-Assistance and the remote support service are provided by DSS-Informatique, computer repair services, Sébastien Dos Santos, sole trader (entrepreneur individuel, EI), 2C rue du Kammerfelsen, 57960 Soucht, France, SIRET 512 631 615 00055, RCS Sarreguemines, hereinafter “DSS-Informatique”. Contact: contact@dss-informatique.fr, +33 6 23 60 64 59.
 
-3. What the software is for
-DSS-Assistance lets a DSS-Informatique technician see and use your computer remotely, at your request, to fix it. Nobody can connect without your ID and password, or without your consent given on screen. The software only uses temporary passwords shown on your screen: it allows no permanent access to your computer. You can end a session at any time by closing the connection window, and uninstall the software whenever you wish.
+2. Software licence
+DSS-Assistance is based on RustDesk, free software released under the GNU Affero General Public License version 3 (AGPL-3.0). You may use, copy, modify and redistribute it under the terms of that licence. The full licence text, the source code of this version, the dated list of changes and the build scripts are available at https://github.com/hillafen/dss-assistance, and can be reached from Settings → About. RustDesk is © Purslane Tech Pte. Ltd. and contributors. If this document conflicts with the AGPL-3.0, the licence prevails as regards the rights granted in the software.
+
+3. What the service is for
+DSS-Assistance lets a DSS-Informatique technician see and use your computer remotely, at your request, to fix it. Nobody can connect without your ID and password, or without your consent given on screen. The password shown is single-use: it changes as soon as a connection has used it and each time the program restarts, and no permanent password can be set. Permanent access to your computer is therefore not possible. You can end a session at any time by closing the connection window, and uninstall the software whenever you wish.
 
 4. Your commitments
-Only give your ID and password to DSS-Informatique. DSS-Informatique will never contact you on its own initiative to take control of your computer: if someone claiming to be DSS-Informatique asks you to without you having requested it, refuse and call us. Before a session, close any documents you do not want to show.
+You must own the computer, or have its owner’s permission, to allow remote support.
+Only give your ID and password to DSS-Informatique. DSS-Informatique will never contact you on its own initiative to take control of your computer. If someone claiming to be DSS-Informatique asks you to without you having requested it, or if you have any doubt about who you are talking to, refuse or end the connection and call DSS-Informatique on the number shown on dss-informatique.fr.
+Never give out your bank details or payment confirmation codes, not even to the technician.
+Before a session, close any documents you do not want to show.
 
 5. During a session
-Depending on the permissions set on your computer, the technician can see your screen, use the keyboard and mouse, copy and paste, exchange files, hear the computer’s sound and restart it. The webcam is not accessible by default. Sessions are not recorded by default; any recording requires your consent.
+Depending on the permissions set on your computer, the technician can see your screen, use the keyboard and mouse, copy and paste, exchange files, hear the computer’s sound and restart it. The webcam is not accessible by default. DSS-Informatique undertakes to keep confidential any information seen during the session, and to view, copy or transfer only the data needed for it. No personal file is kept after the session without need and without informing you. Sessions are not recorded by default; any recording requires your prior consent, with its purpose and how long it is kept.
 
 6. Personal data
-To work, the software communicates with the DSS-Informatique server, located in France. This server stores your computer’s ID, its IP address and the date it was registered. The picture and content of sessions are end-to-end encrypted: the server can neither read nor store them. This data is used only to provide support and is kept for 3 years after the last service, then deleted automatically. You have the right to access, correct, erase and object; write to contact@dss-informatique.fr. You can also complain to a data protection authority (in France: CNIL, www.cnil.fr). Details: https://dss-informatique.fr/politique-de-confidentialite/.
+The data controller is DSS-Informatique (Sébastien Dos Santos, EI). To work, the software communicates with the DSS-Informatique server, located on its premises in France. This server keeps:
+- the register of computers (ID, technical identifier, public encryption key, IP address, registration date) for 3 years after the last service, after which it is deleted automatically;
+- connection logs (IP addresses, dates and times) for 6 months at most.
+The picture and content of sessions are end-to-end encrypted: the server can neither read nor store them. This data is used to provide the support you ask for (performance of the contract) and to secure the service (legitimate interest). Only DSS-Informatique has access to it: it is not sold, passed on to third parties or transferred outside the European Union. You have the right to access, correct, erase, restrict, object and to data portability; write to contact@dss-informatique.fr. You can also complain to a data protection authority (in France: CNIL, www.cnil.fr). Accepting this document is not general consent to the processing of your data. Details (in French): https://dss-informatique.fr/politique-de-confidentialite/.
 
 7. Warranty and liability
-The software is provided “as is”, without warranty, within the limits of the AGPL and the law. Services performed by DSS-Informatique are governed by its terms of service and general terms and conditions of sale (in French: https://dss-informatique.fr/conditions-d-intervention/). Nothing in this agreement limits your statutory rights as a consumer.
+Downloading and using DSS-Assistance is free of charge. The software is provided as free software, with the warranty and liability terms of the AGPL-3.0, subject to mandatory legal provisions. This lack of warranty on the software does not release DSS-Informatique from its contractual and legal obligations for the repairs it carries out. Services are governed by the DSS-Informatique general terms and conditions of sale (in French: https://dss-informatique.fr/conditions-d-intervention/) and by the work order accepted before each service; they are charged on the terms agreed with you beforehand. Nothing in this document limits your statutory rights as a consumer.
 
 8. Governing law
-This agreement is governed by French law, without prejudice to the mandatory consumer protection rules of the country where you live as a consumer. In the event of a dispute, please write to contact@dss-informatique.fr first. If no agreement is reached, you can refer the matter free of charge to the consumer mediator CM2C, 49 rue de Ponthieu, 75008 Paris, France, www.cm2c.net.
+This document is governed by French law, without prejudice to the mandatory consumer protection rules of the country where you live as a consumer. In the event of a dispute, first send a written complaint to contact@dss-informatique.fr. If it is not resolved satisfactorily, you can refer the matter free of charge to the consumer mediator CM2C, 49 rue de Ponthieu, 75008 Paris, France, www.cm2c.net.
 
 9. Acceptance
-By clicking “I accept”, you confirm that you have read and accepted this agreement. If you refuse it, the software is not installed or closes.
+By clicking “I accept”, you confirm that you have read the software licence and the information about your personal data, and you accept the terms of the DSS-Informatique remote support service. Your acceptance is recorded only on this computer, with the version of this document. By clicking “I refuse”, you give up the DSS-Informatique remote support service and the program closes, as it only serves that service. This refusal does not affect your rights under the AGPL-3.0. Each remote session still requires your permission, given on screen or by giving your password when connecting.

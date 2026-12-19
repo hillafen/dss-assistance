@@ -148,6 +148,10 @@ pub fn traduction(lang: &str, cle: &str) -> Option<&'static str> {
     let libelle = cle
         .strip_prefix("dss-aide:")
         .or_else(|| cle.strip_prefix("dss-texte:"))?;
+    if libelle == "commit" {
+        // Version exacte des sources (AGPL) : commit compilé par GitHub Actions.
+        return Some(option_env!("GITHUB_SHA").unwrap_or("dss"));
+    }
     let (fr, de, en) = aide(libelle)?;
     Some(match lang {
         "fr" => fr,
@@ -733,20 +737,31 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
         // ----- Contrat de licence (1er lancement de la version client) -----
         "contrat" => (CONTRAT_FR, CONTRAT_DE, CONTRAT_EN),
         "contrat-titre" => (
-            "Contrat de licence et conditions d'utilisation de DSS-Assistance",
-            "Lizenzvertrag und Nutzungsbedingungen von DSS-Assistance",
-            "DSS-Assistance licence agreement and terms of use",
+            "Licence libre et conditions d'utilisation du service DSS-Assistance",
+            "Freie Lizenz und Nutzungsbedingungen des Dienstes DSS-Assistance",
+            "Free licence and terms of use of the DSS-Assistance service",
         ),
         "contrat-consigne" => (
-            "Faites défiler le contrat jusqu'en bas pour pouvoir l'accepter.",
-            "Scrollen Sie bis zum Ende des Vertrags, um ihn akzeptieren zu können.",
-            "Scroll to the end of the agreement to be able to accept it.",
+            "Faites défiler le texte jusqu'en bas pour pouvoir l'accepter.",
+            "Scrollen Sie bis zum Ende des Textes, um ihn akzeptieren zu können.",
+            "Scroll to the end of the text to be able to accept it.",
         ),
+        "licence-agpl" => (
+            "Licence AGPL-3.0 (texte intégral)",
+            "Lizenz AGPL-3.0 (vollständiger Text)",
+            "AGPL-3.0 licence (full text)",
+        ),
+        "conditions" => (
+            "Licence libre et conditions d'utilisation du service",
+            "Freie Lizenz und Nutzungsbedingungen des Dienstes",
+            "Free licence and terms of use of the service",
+        ),
+        "contrat-fermer" => ("Fermer", "Schließen", "Close"),
         "contrat-accepter" => ("J’accepte", "Ich stimme zu", "I accept"),
         "contrat-refuser" => (
-            "Je refuse (quitter)",
-            "Ich lehne ab (beenden)",
-            "I refuse (quit)",
+            "Je refuse",
+            "Ich lehne ab",
+            "I refuse",
         ),
         _ => return None,
     })
@@ -764,7 +779,7 @@ mod tests {
 
     #[test]
     fn contrat_dans_les_trois_langues() {
-        for (lang, debut) in [("fr", "Merci de lire"), ("de", "Bitte lesen"), ("it", "Please read")] {
+        for (lang, debut) in [("fr", "Version 1.0 du"), ("de", "Version 1.0 vom"), ("it", "Version 1.0 of")] {
             let t = traduction(lang, "dss-texte:contrat").unwrap();
             assert!(t.starts_with(debut));
             assert!(t.contains("9. "));

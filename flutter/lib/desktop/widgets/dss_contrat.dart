@@ -18,6 +18,14 @@ bool dssContratOuvert = false;
 
 String _dssTexte(String cle) => translate('dss-texte:$cle');
 
+/// Relecture depuis Paramètres → À propos, sans rien demander.
+void dssAfficherContrat(BuildContext context) {
+  showDialog<bool>(
+    context: context,
+    builder: (_) => const _DssContratDialogue(lecture: true),
+  );
+}
+
 /// À appeler une fois la page d’accueil affichée.
 Future<void> dssVerifierContrat(BuildContext context) async {
   final version = bind.mainGetBuildinOption(key: 'dss-contrat-version');
@@ -56,7 +64,8 @@ Future<void> dssVerifierContrat(BuildContext context) async {
 }
 
 class _DssContratDialogue extends StatefulWidget {
-  const _DssContratDialogue();
+  final bool lecture;
+  const _DssContratDialogue({this.lecture = false});
 
   @override
   State<_DssContratDialogue> createState() => _DssContratDialogueState();
@@ -94,7 +103,10 @@ class _DssContratDialogueState extends State<_DssContratDialogue> {
     final titre = RegExp(r'^\d+\. ');
     final blocs = _dssTexte('contrat').trim().split(RegExp(r'\n\s*\n'));
     return blocs.map((bloc) {
-      final lignes = bloc.split('\n');
+      final lignes = bloc
+          .split('\n')
+          .map((l) => l.startsWith('- ') ? '•  ${l.substring(2)}' : l)
+          .toList();
       final aUnTitre = lignes.length > 1 && titre.hasMatch(lignes.first);
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -115,7 +127,7 @@ class _DssContratDialogueState extends State<_DssContratDialogue> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: widget.lecture,
       child: AlertDialog(
         titlePadding: EdgeInsets.zero,
         title: Container(
@@ -155,7 +167,7 @@ class _DssContratDialogueState extends State<_DssContratDialogue> {
                   ),
                 ),
               ),
-              if (!_luJusquauBout)
+              if (!_luJusquauBout && !widget.lecture)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Row(children: [
@@ -169,21 +181,33 @@ class _DssContratDialogueState extends State<_DssContratDialogue> {
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(_dssTexte('contrat-refuser')),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _kDssMarine,
-              foregroundColor: Colors.white,
-            ),
-            onPressed:
-                _luJusquauBout ? () => Navigator.of(context).pop(true) : null,
-            child: Text(_dssTexte('contrat-accepter')),
-          ),
-        ],
+        actions: widget.lecture
+            ? [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kDssMarine,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(_dssTexte('contrat-fermer')),
+                ),
+              ]
+            : [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(_dssTexte('contrat-refuser')),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kDssMarine,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _luJusquauBout
+                      ? () => Navigator.of(context).pop(true)
+                      : null,
+                  child: Text(_dssTexte('contrat-accepter')),
+                ),
+              ],
       ),
     );
   }

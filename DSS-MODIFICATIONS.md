@@ -1,0 +1,19 @@
+# DSS-Assistance : modifications apportées à RustDesk
+
+DSS-Assistance est une version modifiée de [RustDesk](https://github.com/rustdesk/rustdesk),
+logiciel libre © Purslane Tech Pte. Ltd. et ses contributeurs, publié sous la licence
+GNU AGPL-3.0 (fichier `LICENCE`). Les modifications sont publiées sous la même licence.
+
+Modifié par DSS-Informatique (Sébastien Dos Santos, EI, Soucht, France).
+Base : branche `master` de RustDesk au 18 décembre 2026. L'historique détaillé et daté
+est celui des commits de la branche `dss` de ce dépôt.
+
+| Date | Modification | Fichiers principaux |
+|---|---|---|
+| 19/12/2026 | Serveur DSS et clé publique intégrés, nom, icônes et couleurs DSS-Informatique, installateur en français | `.github/dss/`, `.github/workflows/dss-windows.yml`, `flutter/` |
+| 19/12/2026 | Deux versions : DSS-Assistance (client) et DSS-Technicien ; réglages par défaut et imposés | `src/dss.rs`, `src/common.rs` |
+| 19/12/2026 | Bulles d'aide « ? » en français, allemand et anglais sur chaque réglage | `src/dss.rs`, `src/lang.rs`, `flutter/lib/desktop/pages/desktop_setting_page.dart` |
+| 19/12/2026 | Version client en réception seule, mot de passe à usage unique uniquement, onglets Compte et Imprimante masqués | `src/dss.rs`, `desktop_setting_page.dart` |
+| 19/12/2026 | Mise à jour automatique désactivée (elle remplacerait DSS-Assistance par RustDesk) | `src/updater.rs` |
+| 19/12/2026 | Contrat et conditions du service en FR/DE/EN, à lire au premier lancement ; MSI sans imprimante virtuelle | `res/dss/`, `flutter/lib/desktop/widgets/dss_contrat.dart`, `res/msi/` |
+| 19/12/2026 | Paquets Linux .deb et AppImage | `.github/dss/linux/` |

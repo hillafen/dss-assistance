@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 LANGUES = [
-    ("fr", "Contrat de licence et conditions d'utilisation de DSS-Assistance"),
-    ("de", "Lizenzvertrag und Nutzungsbedingungen von DSS-Assistance"),
-    ("en", "DSS-Assistance licence agreement and terms of use"),
+    ("fr", "Licence libre et conditions d'utilisation du service DSS-Assistance"),
+    ("de", "Freie Lizenz und Nutzungsbedingungen des Dienstes DSS-Assistance"),
+    ("en", "Free licence and terms of use of the DSS-Assistance service"),
 ]
 SOMMAIRE = "Français : ci-dessous  ·  Deutsch: weiter unten  ·  English: further below"
 TITRE_ARTICLE = re.compile(r"^\d+\. ")
@@ -53,9 +53,11 @@ def main() -> None:
             lignes = bloc.split("\n")
             if len(lignes) > 1 and TITRE_ARTICLE.match(lignes[0]):
                 corps.append(paragraphe(lignes[0], gras=True))
-                corps.append(paragraphe(" ".join(lignes[1:])))
-            else:
-                corps.append(paragraphe(" ".join(lignes)))
+                lignes = lignes[1:]
+            for ligne in lignes:
+                if ligne.startswith("- "):
+                    ligne = "\u2022 " + ligne[2:]
+                corps.append(paragraphe(ligne))
     contenu = (
         "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\\deflang1036"
         "{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}\n\\f0\n"
