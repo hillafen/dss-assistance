@@ -24,7 +24,7 @@ on:
       page:
         description: "Page de téléchargement proposée aux versions portables"
         required: true
-        default: "https://dss-informatique.fr/"
+        default: "https://dss-informatique.fr/dss-assistance/"
         type: string
 
 permissions: {}
