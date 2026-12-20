@@ -1,0 +1,137 @@
+#!/usr/bin/python3 -I
+"""DSS : copie chiffrée de la sauvegarde de serveur01 vers l'hébergement o2switch.
+
+Chaque nuit, après la sauvegarde locale (2 h 30) et la purge du registre (2 h 45) :
+  1. archive : dernière sauvegarde locale (/var/backups/dss/rustdesk-*.tar.gz), copie à chaud
+     du journal des appels technicien, configuration DSS sans aucun secret ;
+  2. chiffrement avec age (clé publique /etc/dss/sauvegarde-age.pub ; la clé privée n'est que
+     dans KeePassXC : ni serveur01 ni o2switch ne peuvent relire l'archive) ;
+  3. envoi en FTPS (certificat vérifié) sur un compte FTP limité à un seul dossier ;
+  4. conservation sur o2switch : 30 derniers jours + la première archive de chaque mois, 12 mois.
+Identifiants FTP : fichier passé par systemd (LoadCredential=ftp), format « utilisateur » puis
+« mot de passe » sur deux lignes. Usage : dss-sauvegarde-distante [--essai] (essai : tout sauf
+l'envoi et l'effacement).
+"""
+import datetime
+import ftplib
+import glob
+import os
+import re
+import sqlite3
+import ssl
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+HOTE = "etau.o2switch.net"
+CLE_PUBLIQUE = "/etc/dss/sauvegarde-age.pub"
+SAUVEGARDES = "/var/backups/dss"
+JOURNAL = "/var/lib/dss-journal/journal.sqlite"
+NOTIFIER = "/usr/local/sbin/dss-notify"
+# Configuration copiée ; tout fichier secret en est exclu ci-dessous.
+CONFIG = ["/etc/dss", "/etc/ssh/sshd_config.d", "/etc/systemd/journald.conf.d",
+          "/opt/rustdesk/docker-compose.yml"] + sorted(glob.glob("/etc/systemd/system/dss-*"))
+SECRETS = {"gestion-dssa", "ddns.auth", "hc-url", "o2switch-ftp"}
+NOM = re.compile(r"serveur01-(\d{4})-(\d{2})-(\d{2})\.tar\.gz\.age")
+JOURS, MOIS = 30, 12
+
+
+def notifier(texte):
+    print(texte)
+    if os.path.exists(NOTIFIER):
+        subprocess.run([NOTIFIER, texte], check=False)
+
+
+def filtre(info):
+    if os.path.basename(info.name) in SECRETS or info.name.endswith((".key", ".pem")):
+        return None
+    return info
+
+
+def archive(dossier, jour):
+    locales = sorted(glob.glob(os.path.join(SAUVEGARDES, "rustdesk-*.tar.gz")))
+    if not locales:
+        raise RuntimeError("aucune sauvegarde locale dans /var/backups/dss")
+    chemin = os.path.join(dossier, f"serveur01-{jour}.tar.gz")
+    with tarfile.open(chemin, "w:gz") as tar:
+        tar.add(locales[-1], arcname="sauvegarde-locale/" + os.path.basename(locales[-1]))
+        if os.path.exists(JOURNAL):
+            copie = os.path.join(dossier, "journal.sqlite")
+            with sqlite3.connect(f"file:{JOURNAL}?mode=ro", uri=True) as src, \
+                    sqlite3.connect(copie) as dst:
+                src.backup(dst)
+            tar.add(copie, arcname="journal/journal.sqlite")
+        for c in CONFIG:
+            if os.path.exists(c):
+                tar.add(c, arcname="config" + c, filter=filtre)
+    return chemin
+
+
+def chiffrer(chemin):
+    sortie = chemin + ".age"
+    subprocess.run(["age", "-R", CLE_PUBLIQUE, "-o", sortie, chemin], check=True)
+    os.remove(chemin)
+    return sortie
+
+
+def identifiants():
+    dossier = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not dossier:
+        raise RuntimeError("identifiants FTP absents (LoadCredential=ftp)")
+    lignes = open(os.path.join(dossier, "ftp"), encoding="utf-8").read().splitlines()
+    if len(lignes) < 2 or not lignes[0] or not lignes[1]:
+        raise RuntimeError("fichier d'identifiants FTP invalide")
+    return lignes[0].strip(), lignes[1]
+
+
+def a_garder(noms, aujourdhui):
+    dates = {}
+    for n in noms:
+        m = NOM.fullmatch(n)
+        if m:
+            dates[n] = datetime.date(*map(int, m.groups()))
+    garder = {n for n, d in dates.items() if (aujourdhui - d).days < JOURS}
+    premiers = {}
+    for n, d in sorted(dates.items(), key=lambda x: x[1]):
+        premiers.setdefault((d.year, d.month), n)
+    limite = (aujourdhui.year * 12 + aujourdhui.month - 1) - MOIS
+    for (a, mo), n in premiers.items():
+        if a * 12 + mo - 1 > limite:
+            garder.add(n)
+    return garder, set(dates) - garder
+
+
+def main():
+    essai = "--essai" in sys.argv[1:]
+    aujourdhui = datetime.date.today()
+    with tempfile.TemporaryDirectory() as dossier:
+        try:
+            fichier = chiffrer(archive(dossier, aujourdhui.isoformat()))
+            taille = os.path.getsize(fichier)
+            if essai:
+                print(f"Essai : {os.path.basename(fichier)} ({taille} octets) prêt, rien n'est envoyé.")
+                return 0
+            utilisateur, mot_de_passe = identifiants()
+            ftp = ftplib.FTP_TLS(HOTE, context=ssl.create_default_context(), timeout=60)
+            ftp.login(utilisateur, mot_de_passe)
+            ftp.prot_p()
+            with open(fichier, "rb") as f:
+                ftp.storbinary("STOR " + os.path.basename(fichier) + ".partiel", f)
+            ftp.rename(os.path.basename(fichier) + ".partiel", os.path.basename(fichier))
+            noms = [os.path.basename(n) for n in ftp.nlst()]
+            if os.path.basename(fichier) not in noms:
+                raise RuntimeError("archive absente après l'envoi")
+            _, effacer = a_garder(noms, aujourdhui)
+            for n in sorted(effacer):
+                ftp.delete(n)
+            ftp.quit()
+            print(f"Envoyé : {os.path.basename(fichier)} ({taille} octets), {len(effacer)} ancienne(s) effacée(s).")
+            return 0
+        except Exception as e:  # noqa: BLE001
+            notifier(f"Sauvegarde distante de serveur01 vers o2switch en échec : {e}")
+            return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

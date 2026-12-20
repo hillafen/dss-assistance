@@ -1,0 +1,15 @@
+[Unit]
+Description=DSS - copie chiffrée de la sauvegarde de serveur01 vers o2switch
+Wants=network-online.target
+After=network-online.target dss-sauvegarde.service dss-purge-registre.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/dss-sauvegarde-distante
+LoadCredential=ftp:/etc/dss/o2switch-ftp
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=600
