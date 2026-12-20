@@ -4,8 +4,8 @@ name: DSS - publier une mise à jour
 #   1. préparer : vérifie la compilation, recompte les fichiers, écrit la fiche dss-maj.json ;
 #   2. signer   : attend l'approbation de Sébastien (environnement « dss-publication »),
 #                 puis signe la fiche avec la clé rangée dans cet environnement ;
-#   3. publier  : crée la version GitHub publique « dss-vX.Y.Z » (client seul : fichiers, fiche,
-#                 signature), puis un BROUILLON « DSS-Technicien X.Y.Z (privé) » avec les fichiers
+#   3. publier  : crée la version GitHub publique « dss-vX.Y.Z » (client seul : Windows msi/exe,
+#                 Linux deb/AppImage, fiche, signature), puis un BROUILLON « DSS-Technicien X.Y.Z (privé) » avec les fichiers
 #                 technicien : un brouillon n'est visible que des personnes ayant les droits
 #                 d'écriture sur le dépôt. Ce brouillon ne doit jamais être publié.
 # Les programmes installés ne croient que les fiches signées par cette clé (src/dss_maj.rs).
@@ -14,7 +14,11 @@ on:
   workflow_dispatch:
     inputs:
       compilation:
-        description: "Numéro de la compilation à publier (dans l'adresse de la page de la compilation, après /runs/)"
+        description: "Numéro de la compilation Windows à publier (dans l'adresse de la page de la compilation, après /runs/)"
+        required: true
+        type: string
+      compilation_linux:
+        description: "Numéro de la compilation Linux du même commit"
         required: true
         type: string
       page:
@@ -63,6 +67,28 @@ jobs:
           for e in erreurs: print(f"::error::{e}")
           if erreurs: sys.exit(1)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write(f"commit={r['head_sha']}\n")
+          EOF
+
+      - name: Vérifier la compilation Linux
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.compilation_linux }}
+          COMMIT: ${{ steps.compilation.outputs.commit }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Numéro de compilation Linux invalide"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > run-linux.json
+          python3 - <<'EOF'
+          import json, os, sys
+          r = json.load(open("run-linux.json"))
+          erreurs = []
+          if r.get("path") != ".github/workflows/dss-linux.yml": erreurs.append("ce n'est pas une compilation « DSS - client Linux »")
+          if r.get("head_branch") not in ("dss", "dss-linux"): erreurs.append("compilation Linux hors des branches dss / dss-linux")
+          if r.get("conclusion") != "success": erreurs.append("compilation Linux non réussie")
+          if (r.get("head_repository") or {}).get("full_name") != os.environ["GITHUB_REPOSITORY"]: erreurs.append("compilation Linux venant d'un autre dépôt")
+          if r.get("event") not in ("push", "workflow_dispatch"): erreurs.append("déclenchement Linux inattendu")
+          if r.get("head_sha") != os.environ["COMMIT"]: erreurs.append("la compilation Linux ne vient pas du même commit que la compilation Windows")
+          for e in erreurs: print(f"::error::{e}")
+          if erreurs: sys.exit(1)
           EOF
 
       - name: Sources de cette compilation
@@ -121,6 +147,31 @@ jobs:
           PAGE: ${{ inputs.page }}
         run: |
           python3 sources/.github/dss/maj/fiche.py "$VERSION" "$PAGE" "$COMMIT" artefacts publication
+
+      # Linux : pas de mise à jour automatique, donc hors de la fiche signée. Client dans la
+      # version publique, technicien dans le brouillon privé ; chaque fichier est revérifié.
+      - name: Fichiers Linux
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.compilation_linux }}
+          VERSION: ${{ steps.verif.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n dss-assistance-linux-x64 -D linux-client
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n dss-technicien-linux-x64 -D linux-technicien
+          verifier() {  # dossier nom destination fichier-sommes
+            local ligne
+            ligne="$(grep -E "^[0-9a-f]{64} [ *]?$2\$" "$1/SHA256SUMS.txt" | sed 's/ [ *]\?/  /')"
+            [ -n "$ligne" ] || { echo "::error::$2 absent de SHA256SUMS.txt"; exit 1; }
+            (cd "$1" && sha256sum -c - <<< "$ligne")
+            mv "$1/$2" "$3/"
+            echo "$ligne" >> "$4"
+          }
+          for ext in deb AppImage; do
+            verifier linux-client "dss-assistance-$VERSION-x86_64.$ext" publication linux-client-sommes.txt
+            verifier linux-technicien "dss-technicien-$VERSION-x86_64.$ext" prive prive/SHA256SUMS.txt
+          done
+          rm linux-client-sommes.txt
           {
             echo "## Mise à jour DSS $VERSION"
             echo
@@ -215,9 +266,9 @@ jobs:
           cd publication
           # garde-fou : aucun fichier DSS-Technicien ne doit être publié
           if ls | grep -qi technicien; then echo "::error::fichier technicien dans la publication"; exit 1; fi
-          sha256sum *.msi *.exe > SHA256SUMS.txt
+          sha256sum *.msi *.exe *.deb *.AppImage > SHA256SUMS.txt
           cat > notes.md <<EOF
-          DSS-Assistance $VERSION, basé sur RustDesk (AGPL-3.0).
+          DSS-Assistance $VERSION pour Windows (msi, exe) et Linux (deb, AppImage), basé sur RustDesk (AGPL-3.0).
 
           - Sources exactes de cette version : https://github.com/$GITHUB_REPOSITORY/tree/$COMMIT
           - Empreintes SHA-256 : SHA256SUMS.txt
@@ -225,7 +276,7 @@ jobs:
           EOF
           gh release create "dss-v$VERSION" -R "$GITHUB_REPOSITORY" --target "$COMMIT" \
             --title "DSS $VERSION" --notes-file notes.md --latest \
-            *.msi *.exe SHA256SUMS.txt dss-maj.json dss-maj.json.sig
+            *.msi *.exe *.deb *.AppImage SHA256SUMS.txt dss-maj.json dss-maj.json.sig
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -246,4 +297,4 @@ jobs:
           EOF
           gh release create "dss-technicien-v$VERSION" -R "$GITHUB_REPOSITORY" --target "$COMMIT" \
             --draft --title "DSS-Technicien $VERSION (privé)" --notes-file notes.md \
-            dss-technicien-*.msi dss-technicien-*.exe SHA256SUMS.txt
+            dss-technicien-*.msi dss-technicien-*.exe dss-technicien-*.deb dss-technicien-*.AppImage SHA256SUMS.txt
