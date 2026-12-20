@@ -96,6 +96,7 @@ if [ -n "$RESTE" ]; then
   echo "::error::fichiers encore nommés rustdesk :"; echo "$RESTE"; exit 1
 fi
 
-dpkg-deb --root-owner-group -b "$D" "$SORTIE"
+# xz : la recette AppImage extrait data.tar.xz (dpkg d'Ubuntu compresse en zstd par défaut)
+dpkg-deb --root-owner-group -Zxz -b "$D" "$SORTIE"
 dpkg-deb -I "$SORTIE"
 dpkg-deb -c "$SORTIE" | grep -E "bin/|$NOM(\.service|\.desktop)|apps/$NOM" || true
