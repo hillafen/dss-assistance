@@ -859,7 +859,11 @@ impl Client {
         };
 
         let switch_code = interface.get_switch_code();
-        let legacy_secure = !key.is_empty() && (!token.is_empty() || !switch_code.is_empty());
+        // DSS : le serveur DSS (hbbs libre) ne fait pas d'échange de clés sur TCP ; l'attendre
+        // pour l'inversion des rôles bloquait 18 s puis échouait (« Failed to secure tcp »).
+        // Le code d'inversion n'est qu'une empreinte : le jeton lui-même est vérifié de bout en
+        // bout, dans la connexion chiffrée entre les deux ordinateurs.
+        let legacy_secure = !key.is_empty() && !token.is_empty();
         let carries_offer = webrtc_offerer.as_ref().and_then(|g| g.stream()).is_some();
         // Counted from before the key exchange, so the exchange spends the UDP NAT test's own
         // wait rather than replacing it: the test runs beside both.
@@ -1807,7 +1811,8 @@ impl Client {
                 .await
                 .with_context(|| "Failed to connect to rendezvous server")?;
 
-            if !key.is_empty() && (!token.is_empty() || !switch_code.is_empty()) {
+            // DSS : pas d'échange de clés avec le serveur libre pour l'inversion (voir plus haut).
+            if !key.is_empty() && !token.is_empty() {
                 secure_tcp(&mut socket, key).await?;
             }
 
