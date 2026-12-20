@@ -158,7 +158,24 @@ pub fn install_verified_msi_dss(msi: &str, expected_sha256: &str) -> ResultType<
     if script.matches(msiexec).count() != 1 {
         bail!("DSS : commande msiexec introuvable");
     }
-    let script = script.replacen(msiexec, &format!("{msiexec} /qb DSS_LANGUE_CHOISIE=1"), 1);
+    // DSS : fermer d'abord le service et toutes les fenêtres du programme (celle qui lance la mise
+    // à jour comprise, l'utilisateur en est prévenu), sinon Windows Installer trouve des fichiers
+    // en cours d'utilisation et demande de redémarrer le PC. Le MSI relance ensuite le service
+    // et l'icône de la barre des tâches. Pas de /T : le cmd élevé qui exécute ce script peut
+    // avoir pour parent la fenêtre qui a demandé la mise à jour.
+    let app_name = crate::get_app_name();
+    let arret = format!(
+        "sc stop \"{app_name}\" > nul 2>&1\r\n\
+         taskkill /F /IM {broker} > nul 2>&1\r\n\
+         taskkill /F /IM \"{app_name}.exe\" > nul 2>&1\r\n\
+         ping -n 4 127.0.0.1 > nul\r\n",
+        broker = crate::privacy_mode::win_topmost_window::WIN_TOPMOST_INJECTED_PROCESS_EXE,
+    );
+    let script = script.replacen(
+        msiexec,
+        &format!("{arret}{msiexec} /qb DSS_LANGUE_CHOISIE=1"),
+        1,
+    );
     run_cmds(
         InstallCommands {
             script,
