@@ -155,6 +155,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.compilation_linux }}
           VERSION: ${{ steps.verif.outputs.version }}
+          COMMIT: ${{ steps.compilation.outputs.commit }}
         run: |
           set -euo pipefail
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n dss-assistance-linux-x64 -D linux-client
