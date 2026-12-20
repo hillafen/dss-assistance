@@ -420,7 +420,10 @@ jobs:
           sudo appimage-builder --skip-tests --recipe ./AppImageBuilder-dss.yml
           cmp AppDir/AppRun appimage-build/AppRun/v2.0.0/AppRun-Release-x86_64
           popd
+          # appimage-builder tourne en root : on rend les fichiers au compte du runner
+          sudo chown -R "$(id -u):$(id -g)" appimage SignOutput
           mv appimage/"${TITRE}"-*-x86_64.AppImage "SignOutput/${NOM}-${DSS_VERSION}-x86_64.AppImage"
+          ls -l SignOutput
 
       - name: Empreintes SHA-256
         run: |
