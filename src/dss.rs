@@ -857,9 +857,9 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "Download the new version from the DSS-Informatique website.",
         ),
         "maj-technicien" => (
-            "Récupérez DSS-Technicien dans la dernière compilation GitHub (connexion à GitHub nécessaire).",
-            "Laden Sie DSS-Technicien aus dem letzten GitHub-Build herunter (GitHub-Anmeldung erforderlich).",
-            "Get DSS-Technicien from the latest GitHub build (GitHub sign-in required).",
+            "Récupérez DSS-Technicien dans son brouillon privé sur GitHub (connexion nécessaire).",
+            "Laden Sie DSS-Technicien aus seinem privaten Entwurf auf GitHub herunter (Anmeldung erforderlich).",
+            "Get DSS-Technicien from its private draft on GitHub (sign-in required).",
         ),
         "maj-plus-tard" => ("Plus tard", "Später", "Later"),
         "maj-installer" => ("Installer maintenant", "Jetzt installieren", "Install now"),

@@ -11,8 +11,8 @@
 //!   avec la seule barre de progression (Windows demande l'autorisation).
 //! - Programme installé depuis l'exe : l'exe est téléchargé, vérifié et lancé en mise à jour.
 //! - Version portable (non installée) : on propose seulement d'ouvrir la page de téléchargement.
-//! - DSS-Technicien : on signale la nouvelle version et on ouvre la page des compilations
-//!   GitHub (ses fichiers n'y sont visibles qu'après connexion) ; aucune installation automatique.
+//! - DSS-Technicien : on signale la nouvelle version et on ouvre la page des versions GitHub,
+//!   où son brouillon privé n'est visible qu'après connexion ; aucune installation automatique.
 //! - Jamais pendant une session d'assistance.
 
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -200,10 +200,9 @@ pub fn lire_fiche(
 // Windows : recherche, téléchargement et installation.
 // ---------------------------------------------------------------------------
 
-/// Page où récupérer DSS-Technicien : ses fichiers ne sont jamais publiés, ils restent
-/// dans les compilations GitHub (connexion à GitHub nécessaire).
-pub const PAGE_TECHNICIEN: &str =
-    "https://github.com/hillafen/dss-assistance/actions/workflows/dss-windows.yml";
+/// Page où récupérer DSS-Technicien : ses fichiers ne sont jamais publiés, ils sont dans un
+/// brouillon de version GitHub, visible seulement du propriétaire du dépôt une fois connecté.
+pub const PAGE_TECHNICIEN: &str = "https://github.com/hillafen/dss-assistance/releases";
 
 /// "technicien" (pas d'installation automatique : rien n'est publié pour lui),
 /// "msi" (installé par le MSI), "exe" (installé depuis l'exe) ou "portable".
