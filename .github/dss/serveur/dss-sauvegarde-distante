@@ -7,6 +7,10 @@ Chaque nuit, après la sauvegarde locale (2 h 30) et la purge du registre (2 h 4
   2. chiffrement avec age (clé publique /etc/dss/sauvegarde-age.pub ; la clé privée n'est que
      dans KeePassXC : ni serveur01 ni o2switch ne peuvent relire l'archive) ;
   3. envoi en FTPS (certificat vérifié) sur un compte FTP limité à un seul dossier ;
+     le serveur FTP d'o2switch n'envoie que son propre certificat, sans les intermédiaires
+     Let's Encrypt : ils sont lus dans /etc/dss/sauvegarde-chaine.pem (ou, à défaut, récupérés
+     à l'adresse indiquée dans le certificat, comme le fait un navigateur). Ils ne sont jamais
+     des points de confiance : la chaîne doit toujours aboutir à une racine du système ;
   4. conservation sur o2switch : 30 derniers jours + la première archive de chaque mois, 12 mois.
 Identifiants FTP : fichier passé par systemd (LoadCredential=ftp), format « utilisateur » puis
 « mot de passe » sur deux lignes. Usage : dss-sauvegarde-distante [--essai] (essai : tout sauf
@@ -23,6 +27,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.parse
+import urllib.request
 
 HOTE = "etau.o2switch.net"
 CLE_PUBLIQUE = "/etc/dss/sauvegarde-age.pub"
@@ -35,6 +41,10 @@ CONFIG = ["/etc/dss", "/etc/ssh/sshd_config.d", "/etc/systemd/journald.conf.d",
 SECRETS = {"gestion-dssa", "ddns.auth", "hc-url", "o2switch-ftp"}
 NOM = re.compile(r"serveur01-(\d{4})-(\d{2})-(\d{2})\.tar\.gz\.age")
 JOURS, MOIS = 30, 12
+CHAINE = "/etc/dss/sauvegarde-chaine.pem"
+# Émetteurs dont on accepte d'aller chercher un intermédiaire manquant (adresse « CA Issuers »).
+AIA_DOMAINES = (".lencr.org",)
+AIA_OID = bytes.fromhex("06082b06010505073002")  # 1.3.6.1.5.5.7.48.2, suivi de [6] URI
 
 
 def notifier(texte):
@@ -75,6 +85,90 @@ def chiffrer(chemin):
     return sortie
 
 
+def _tlv(b, i):
+    """Lit un élément DER à la position i : (étiquette, début du contenu, fin)."""
+    etiquette, longueur, i = b[i], b[i + 1], i + 2
+    if longueur & 0x80:
+        n = longueur & 0x7F
+        longueur, i = int.from_bytes(b[i:i + n], "big"), i + n
+    return etiquette, i, i + longueur
+
+
+def auto_signe(der):
+    """Vrai si le sujet et l'émetteur du certificat sont identiques (racine)."""
+    _, i, _ = _tlv(der, 0)          # Certificate
+    _, i, fin = _tlv(der, i)        # TBSCertificate
+    champs = []
+    while i < fin and len(champs) < 6:
+        etiquette, debut, suite = _tlv(der, i)
+        if not (etiquette == 0xA0 and not champs):  # version facultative
+            champs.append(der[i:suite])
+        i = suite
+    return champs[2] == champs[4]   # numéro, algorithme, émetteur, validité, sujet
+
+
+def adresse_emetteur(der):
+    i = der.find(AIA_OID)
+    if i < 0 or der[i + len(AIA_OID)] != 0x86:
+        return None
+    _, debut, fin = _tlv(der, i + len(AIA_OID))
+    url = der[debut:fin].decode("ascii", "replace")
+    u = urllib.parse.urlsplit(url)
+    if u.scheme not in ("http", "https") or not (u.hostname or "").endswith(AIA_DOMAINES):
+        return None
+    return url
+
+
+def contexte():
+    ctx = ssl.create_default_context()
+    # Un intermédiaire ajouté ne doit jamais servir de point de confiance à lui seul.
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    if os.path.exists(CHAINE):
+        ctx.load_verify_locations(cafile=CHAINE)
+    return ctx
+
+
+def ouvrir(ctx):
+    ftp = ftplib.FTP_TLS(HOTE, context=ctx, timeout=60)
+    try:
+        ftp.auth()
+    except BaseException:
+        ftp.close()
+        raise
+    return ftp
+
+
+def connecter():
+    try:
+        return ouvrir(contexte())
+    except ssl.SSLCertVerificationError as e:
+        premiere = e
+    # Intermédiaire manquant : on lit l'adresse de l'émetteur dans le certificat reçu, on le
+    # télécharge et on recommence avec la vérification complète.
+    sonde = ssl.create_default_context()
+    sonde.check_hostname = False
+    sonde.verify_mode = ssl.CERT_NONE
+    ftp = ouvrir(sonde)
+    der = ftp.sock.getpeercert(binary_form=True)
+    ftp.close()
+    ctx = contexte()
+    for _ in range(3):
+        url = adresse_emetteur(der)
+        if not url:
+            break
+        with urllib.request.urlopen(url, timeout=30) as r:
+            der = r.read(65536)
+        if der.startswith(b"-----BEGIN"):
+            der = ssl.PEM_cert_to_DER_cert(der.decode("ascii"))
+        if auto_signe(der):
+            break  # une racine n'est jamais ajoutée : seules celles du système font foi
+        ctx.load_verify_locations(cadata=der)
+    try:
+        return ouvrir(ctx)
+    except ssl.SSLCertVerificationError:
+        raise premiere from None
+
+
 def identifiants():
     dossier = os.environ.get("CREDENTIALS_DIRECTORY")
     if not dossier:
@@ -113,7 +207,7 @@ def main():
                 print(f"Essai : {os.path.basename(fichier)} ({taille} octets) prêt, rien n'est envoyé.")
                 return 0
             utilisateur, mot_de_passe = identifiants()
-            ftp = ftplib.FTP_TLS(HOTE, context=ssl.create_default_context(), timeout=60)
+            ftp = connecter()
             ftp.login(utilisateur, mot_de_passe)
             ftp.prot_p()
             with open(fichier, "rb") as f:
