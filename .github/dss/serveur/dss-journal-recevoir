@@ -1,0 +1,79 @@
+#!/usr/bin/python3 -I
+"""DSS : reçoit le journal de DSS-Technicien (date, ID RustDesk, n° de dossier).
+
+Lancé par sshd (ForceCommand) pour l'utilisateur dssjournal, seul programme que sa clé
+peut lancer. Entrée : liste JSON sur l'entrée standard. Sortie : « OK <reçues> <ignorées> ».
+Les lignes invalides sont ignorées (et comptées) pour ne jamais bloquer l'envoi.
+"""
+import datetime
+import json
+import re
+import sqlite3
+import sys
+
+BASE = "/var/lib/dss-journal/journal.sqlite"
+TAILLE_MAX = 1_000_000
+LIGNES_MAX = 5000
+ID = re.compile(r"[A-Za-z0-9_-]{6,16}")
+DOSSIER = re.compile(r"D-\d{8}-\d{3}")
+
+
+def date_valide(texte):
+    try:
+        d = datetime.datetime.fromisoformat(str(texte).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        return None
+    d = d.astimezone(datetime.timezone.utc)
+    maintenant = datetime.datetime.now(datetime.timezone.utc)
+    if d.year < 2026 or d > maintenant + datetime.timedelta(days=1):
+        return None
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def main():
+    brut = sys.stdin.buffer.read(TAILLE_MAX + 1)
+    if len(brut) > TAILLE_MAX:
+        print("ERREUR trop grand")
+        return 1
+    try:
+        lignes = json.loads(brut)
+    except ValueError:
+        print("ERREUR JSON")
+        return 1
+    if not isinstance(lignes, list) or len(lignes) > LIGNES_MAX:
+        print("ERREUR format")
+        return 1
+    bonnes, ignorees = [], 0
+    for l in lignes:
+        if not isinstance(l, dict):
+            ignorees += 1
+            continue
+        date = date_valide(l.get("date"))
+        ident = l.get("id")
+        dossier = l.get("dossier")
+        verifie = l.get("verifie")
+        if (date is None or not isinstance(ident, str) or not ID.fullmatch(ident)
+                or not isinstance(dossier, str) or not DOSSIER.fullmatch(dossier)
+                or not isinstance(verifie, bool)):
+            ignorees += 1
+            continue
+        bonnes.append((date, ident, dossier, int(verifie)))
+    recu = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with sqlite3.connect(BASE, timeout=30) as c:
+        c.execute(
+            "create table if not exists journal (date text not null, id text not null,"
+            " dossier text not null, verifie integer not null, recu_le text not null,"
+            " unique (date, id, dossier))"
+        )
+        c.executemany(
+            "insert or ignore into journal values (?, ?, ?, ?, ?)",
+            [b + (recu,) for b in bonnes],
+        )
+    print(f"OK {len(bonnes)} {ignorees}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

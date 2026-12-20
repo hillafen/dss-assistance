@@ -1,0 +1,14 @@
+[Unit]
+Description=DSS - purge nocturne du registre RustDesk (3 ans après la dernière intervention)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/dss-purge-registre
+LoadCredential=dssa:/etc/dss/gestion-dssa
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=300

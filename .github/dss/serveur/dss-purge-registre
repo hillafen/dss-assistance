@@ -1,0 +1,192 @@
+#!/usr/bin/python3 -I
+"""DSS : purge nocturne du registre RustDesk (contrat, article 6).
+
+Un ordinateur est effacé du registre hbbs, et ses lignes du journal DSS-Technicien
+avec lui, quand sa dernière intervention a plus de 3 ans. La date retenue est la plus
+récente entre :
+  - son inscription au serveur ;
+  - sa dernière session dans le journal de DSS-Technicien ;
+  - la dernière intervention (atelier compris) que DSS Gestion donne pour ses dossiers.
+Un ordinateur lié à un dossier en litige n'est jamais effacé. Un ordinateur lié à un
+dossier dont l'effacement est demandé l'est tout de suite.
+Si Gestion ne répond pas correctement, rien n'est effacé.
+
+Usage : dss-purge-registre [--essai]   (--essai : affiche sans rien effacer)
+"""
+import datetime
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import urllib.request
+
+HBBS = "/opt/rustdesk/data/db_v2.sqlite3"
+JOURNAL = "/var/lib/dss-journal/journal.sqlite"
+CONSERVES = "/etc/dss/registre-conserves"
+SAUVEGARDES = "/var/backups/dss"
+GESTION = "https://gestion.dss-informatique.com/api/assistance/"
+NOTIFIER = "/usr/local/sbin/dss-notify"
+FREIN = 50  # au-delà, on s'arrête et on prévient : une erreur est plus probable qu'une vraie purge
+DOSSIER = re.compile(r"D-\d{8}-\d{3}")
+JOUR = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def notifier(texte):
+    print(texte)
+    if os.path.exists(NOTIFIER):
+        subprocess.run([NOTIFIER, texte], check=False)
+
+
+def jeton():
+    dossier = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not dossier:
+        raise SystemExit("lancer via systemd (LoadCredential=dssa)")
+    with open(os.path.join(dossier, "dssa"), encoding="utf-8") as f:
+        j = f.read().strip()
+    if not re.fullmatch(r"dssa_[A-Za-z0-9_-]{16,200}", j):
+        raise SystemExit("jeton dssa_ invalide")
+    return j
+
+
+def gestion(chemin, j):
+    req = urllib.request.Request(GESTION + chemin, headers={
+        "Authorization": f"Bearer {j}", "Accept": "application/json",
+        "User-Agent": "dss-server-01"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        if r.status != 200:
+            raise ValueError(f"{chemin} : HTTP {r.status}")
+        return json.loads(r.read(5_000_001))
+
+
+def il_y_a_3_ans(aujourdhui):
+    try:
+        return aujourdhui.replace(year=aujourdhui.year - 3)
+    except ValueError:  # 29 février
+        return aujourdhui.replace(year=aujourdhui.year - 3, day=28)
+
+
+def jour(texte):
+    texte = str(texte)[:10]
+    if not JOUR.fullmatch(texte):
+        return None
+    try:
+        return datetime.date.fromisoformat(texte)
+    except ValueError:
+        return None
+
+
+def main():
+    essai = "--essai" in sys.argv[1:]
+    aujourdhui = datetime.date.today()
+    limite = il_y_a_3_ans(aujourdhui)
+
+    # 1. DSS Gestion : sans réponse complète et valide, on n'efface rien.
+    try:
+        j = jeton()
+        lit = gestion("litiges", j)
+        inter = gestion("interventions", j)
+        en_litige = set(lit["dossiers_en_litige"])
+        effacement = set(lit["dossiers_effacement_demande"])
+        dates = inter["derniere_intervention"]
+        if not isinstance(dates, dict):
+            raise ValueError("derniere_intervention n'est pas un objet")
+        for ensemble in (en_litige, effacement, set(dates)):
+            if any(not isinstance(d, str) or not DOSSIER.fullmatch(d) for d in ensemble):
+                raise ValueError("n° de dossier inattendu")
+        dates = {d: jour(v) for d, v in dates.items()}
+        if any(v is None for v in dates.values()):
+            raise ValueError("date inattendue")
+    except Exception as e:  # noqa: BLE001 - toute erreur arrête la purge
+        notifier(f"Purge du registre annulée : DSS Gestion injoignable ou réponse invalide ({e}). Rien n'a été effacé.")
+        return 1
+
+    conserves = set()
+    if os.path.exists(CONSERVES):
+        with open(CONSERVES, encoding="utf-8") as f:
+            for ligne in f:
+                ligne = ligne.split("#", 1)[0].strip()
+                if ligne:
+                    conserves.add(ligne)
+
+    # 2. Liens ID ↔ dossier et dernières sessions (journal DSS-Technicien).
+    dossiers_de, session_de = {}, {}
+    if os.path.exists(JOURNAL):
+        with sqlite3.connect(f"file:{JOURNAL}?mode=ro", uri=True) as c:
+            for date, ident, dossier in c.execute("select date, id, dossier from journal"):
+                dossiers_de.setdefault(ident, set()).add(dossier)
+                d = jour(date)
+                if d and (ident not in session_de or d > session_de[ident]):
+                    session_de[ident] = d
+
+    with sqlite3.connect(f"file:{HBBS}?mode=ro", uri=True) as c:
+        inscrits = {ident: jour(cree) for ident, cree in c.execute("select id, created_at from peer")}
+
+    # 3. Décision pour chaque ID connu (registre ou journal).
+    a_effacer, raisons = set(), {}
+    for ident in set(inscrits) | set(dossiers_de):
+        dossiers = dossiers_de.get(ident, set())
+        if ident in conserves or dossiers & en_litige:
+            continue
+        if dossiers & effacement:
+            a_effacer.add(ident)
+            raisons[ident] = "effacement demandé"
+            continue
+        candidats = [inscrits.get(ident), session_de.get(ident)]
+        candidats += [dates.get(d) for d in dossiers]
+        candidats = [d for d in candidats if d]
+        if candidats and max(candidats) < limite:
+            a_effacer.add(ident)
+            raisons[ident] = f"dernière intervention le {max(candidats).isoformat()}"
+    tous_dossiers = set().union(*dossiers_de.values()) if dossiers_de else set()
+    dossiers_effaces = (effacement - en_litige) & tous_dossiers
+
+    if essai:
+        print(f"Essai : limite {limite.isoformat()}, {len(inscrits)} inscrits, {len(dossiers_de)} ID dans le journal.")
+        for ident in sorted(a_effacer):
+            print(f"  à effacer : {ident} ({raisons[ident]})")
+        print(f"  dossiers du journal à effacer (effacement demandé) : {len(dossiers_effaces)}")
+        return 0
+
+    if not a_effacer and not dossiers_effaces:
+        return 0
+    if len(a_effacer) > FREIN:
+        notifier(f"Purge du registre arrêtée : {len(a_effacer)} ordinateurs à effacer, plus que la limite de {FREIN}. "
+                 "Vérifier avec : sudo systemd-run -P --property=LoadCredential=dssa:/etc/dss/gestion-dssa /usr/local/sbin/dss-purge-registre --essai")
+        return 1
+
+    # 4. Copie de la base, arrêt de hbbs le temps de la purge, puis relance.
+    os.makedirs(SAUVEGARDES, exist_ok=True)
+    copie = os.path.join(SAUVEGARDES, f"avant-purge-{aujourdhui.isoformat()}.sqlite3")
+    with sqlite3.connect(f"file:{HBBS}?mode=ro", uri=True) as src, sqlite3.connect(copie) as dst:
+        src.backup(dst)
+    os.chmod(copie, 0o600)
+    effaces_registre = [i for i in a_effacer if i in inscrits]
+    if effaces_registre:
+        subprocess.run(["docker", "stop", "hbbs"], check=True, capture_output=True)
+    try:
+        if effaces_registre:
+            with sqlite3.connect(HBBS, timeout=30) as c:
+                c.executemany("delete from peer where id = ?", [(i,) for i in effaces_registre])
+        if os.path.exists(JOURNAL):
+            with sqlite3.connect(JOURNAL, timeout=30) as c:
+                c.executemany("delete from journal where id = ?", [(i,) for i in a_effacer])
+                c.executemany("delete from journal where dossier = ?", [(d,) for d in dossiers_effaces])
+    finally:
+        if effaces_registre:
+            subprocess.run(["docker", "start", "hbbs"], check=False, capture_output=True)
+    # Copies d'avant purge : 7 jours, comme les sauvegardes.
+    for nom in os.listdir(SAUVEGARDES):
+        chemin = os.path.join(SAUVEGARDES, nom)
+        if nom.startswith("avant-purge-") and \
+                (datetime.datetime.now().timestamp() - os.path.getmtime(chemin)) > 7 * 86400:
+            os.remove(chemin)
+    notifier(f"Purge du registre : {len(a_effacer)} ordinateur(s) effacé(s) "
+             f"({len(effaces_registre)} du registre RustDesk), {len(dossiers_effaces)} dossier(s) retiré(s) du journal.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

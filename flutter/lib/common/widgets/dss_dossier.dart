@@ -1,6 +1,8 @@
 // DSS, version technicien : n° de dossier demandé à chaque connexion sortante,
 // et rubrique « Privé » pour les PC de la famille (connexions sans dossier).
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +70,79 @@ Future<void> _dssJournaliser(String id, String dossier, bool verifie) async {
     'verifie': verifie,
   });
   await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(journal));
+  unawaited(dssEnvoyerJournal());
+}
+
+List<dynamic> _dssLireJournal() {
+  try {
+    final v = bind.mainGetLocalOption(key: _kDssJournal);
+    if (v.isNotEmpty) return jsonDecode(v) as List;
+  } catch (_) {}
+  return [];
+}
+
+int dssJournalEnAttente() => _dssLireJournal().length;
+
+bool _dssEnvoiEnCours = false;
+Timer? _dssEnvoiMinuteur;
+
+/// Envoi du journal à serveur01 par SSH, avec la clé dédiée ~/.ssh/dss-journal
+/// (compte « dssjournal », qui ne peut que déposer le journal). Sans clé, ou hors
+/// du réseau local, rien ne part et le journal attend le prochain essai.
+Future<void> dssEnvoyerJournal() async {
+  if (!dssEstTechnicien() || _dssEnvoiEnCours) return;
+  if (!(Platform.isLinux || Platform.isWindows || Platform.isMacOS)) return;
+  final lot = _dssLireJournal();
+  if (lot.isEmpty) return;
+  final maison =
+      Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ?? '';
+  final sep = Platform.pathSeparator;
+  final cle = '$maison$sep.ssh${sep}dss-journal';
+  if (maison.isEmpty || !File(cle).existsSync()) return;
+  var hote = bind.mainGetLocalOption(key: 'dss-journal-serveur').trim();
+  if (hote.isEmpty) hote = 'serveur01';
+  if (!RegExp(r'^[A-Za-z0-9.-]{1,64}$').hasMatch(hote)) return;
+  _dssEnvoiEnCours = true;
+  try {
+    final p = await Process.start('ssh', [
+      '-i', cle,
+      '-o', 'IdentitiesOnly=yes',
+      '-o', 'BatchMode=yes',
+      '-o', 'ConnectTimeout=5',
+      '-o', 'StrictHostKeyChecking=accept-new',
+      '-T',
+      'dssjournal@$hote',
+    ]);
+    unawaited(p.stderr.drain<void>());
+    final sortie = p.stdout.transform(utf8.decoder).join();
+    p.stdin.add(utf8.encode(jsonEncode(lot)));
+    await p.stdin.close();
+    final code = await p.exitCode.timeout(const Duration(seconds: 30),
+        onTimeout: () {
+      p.kill();
+      return -1;
+    });
+    final texte = await sortie.timeout(const Duration(seconds: 5),
+        onTimeout: () => '');
+    if (code != 0 || !texte.trim().startsWith('OK ')) return;
+    // Retirer seulement ce qui vient d'être reçu : un appel noté pendant l'envoi reste.
+    final envoyes = lot.map((e) => jsonEncode(e)).toSet();
+    final reste =
+        _dssLireJournal().where((e) => !envoyes.contains(jsonEncode(e))).toList();
+    await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(reste));
+  } catch (_) {
+    // ssh absent ou serveur injoignable : nouvel essai plus tard.
+  } finally {
+    _dssEnvoiEnCours = false;
+  }
+}
+
+/// Au démarrage de la version technicien, puis toutes les 15 minutes.
+void dssDemarrerEnvoiJournal() {
+  if (!dssEstTechnicien() || _dssEnvoiMinuteur != null) return;
+  unawaited(dssEnvoyerJournal());
+  _dssEnvoiMinuteur = Timer.periodic(
+      const Duration(minutes: 15), (_) => unawaited(dssEnvoyerJournal()));
 }
 
 /// Existence du dossier dans DSS Gestion : true, false, ou null si la
@@ -331,6 +406,14 @@ class _DssJetonGestionState extends State<DssJetonGestion> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(_t(_enregistre ? 'jeton-present' : 'jeton-absent')),
+          const SizedBox(height: 4),
+          Text(
+            dssJournalEnAttente() == 0
+                ? _t('journal-a-jour')
+                : _t('journal-attente')
+                    .replaceAll('{n}', '${dssJournalEnAttente()}'),
+            style: const TextStyle(fontSize: 12),
+          ),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(

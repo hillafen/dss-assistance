@@ -810,6 +810,16 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "The technician token starts with dsst_",
         ),
         "dossier-retour" => ("Retour", "Zurück", "Back"),
+        "journal-a-jour" => (
+            "Journal des appels : tout est envoyé au serveur.",
+            "Anrufprotokoll: alles an den Server gesendet.",
+            "Call log: everything has been sent to the server.",
+        ),
+        "journal-attente" => (
+            "Journal des appels : {n} en attente d'envoi au serveur (réseau local, clé ~/.ssh/dss-journal).",
+            "Anrufprotokoll: {n} warten auf Übertragung an den Server (lokales Netz, Schlüssel ~/.ssh/dss-journal).",
+            "Call log: {n} waiting to be sent to the server (local network, key ~/.ssh/dss-journal).",
+        ),
         "dossier-continuer-sans" => (
             "Continuer sans dossier",
             "Ohne Auftrag fortfahren",
