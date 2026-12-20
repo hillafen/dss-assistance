@@ -1,8 +1,9 @@
 name: DSS - client Linux
 
-# Client DSS-Assistance pour Linux x64 (paquet .deb : Debian, Ubuntu, Linux Mint…).
+# DSS-Assistance (client) et DSS-Technicien pour Linux x64 (paquet .deb : Debian, Ubuntu,
+# Linux Mint… ; et AppImage pour toutes les distributions).
 # Copie du job Linux de flutter-build.yml (x86_64 seulement, sans rpm ni cache), puis
-# .github/dss/linux/rebrander-deb.sh renomme le paquet rustdesk en dss-assistance.
+# .github/dss/linux/rebrander-deb.sh renomme le paquet rustdesk en dss-assistance / dss-technicien.
 # Ne se lance PAS à chaque modification : seulement quand on pousse la branche dss-linux
 # (git push origin dss:dss-linux), une fois la version Windows validée.
 
@@ -34,11 +35,18 @@ jobs:
 
   build-linux-x64:
     needs: [generate-bridge]
-    name: DSS Linux x64
+    name: DSS Linux x64 (${{ matrix.variante.nom }})
     runs-on: ${{ matrix.job.on }}
+    env:
+      DSS_VARIANTE: ${{ matrix.variante.variante }}
+      DSS_APP_NAME: ${{ matrix.variante.nom }}
     strategy:
       fail-fast: false
       matrix:
+        # Deux versions : « client » (réglages inutiles masqués) et « technicien » (tout visible, en rouge).
+        variante:
+          - { variante: client, nom: DSS-Assistance, fichier: dss-assistance }
+          - { variante: technicien, nom: DSS-Technicien, fichier: dss-technicien }
         # use a high level qemu-user-static
         job:
           - {
@@ -69,6 +77,14 @@ jobs:
 
       - name: Personnalisation DSS (nom, serveur, clé)
         run: python3 .github/dss/personnaliser.py
+
+      # Version DSS (indépendante de celle de RustDesk) : nom des fichiers.
+      - name: Version DSS
+        shell: bash
+        run: |
+          v="$(tr -d ' \r\n' < res/dss/version.txt)"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::res/dss/version.txt invalide : $v"; exit 1; }
+          echo "DSS_VERSION=$v" >> "$GITHUB_ENV"
 
       - name: Set Swap Space
         uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
@@ -173,6 +189,8 @@ jobs:
           dockerRunArgs: |
             --volume "${PWD}:/workspace"
             --volume "/opt/artifacts:/opt/artifacts"
+            --env "DSS_VARIANTE=${{ matrix.variante.variante }}"
+            --env "GITHUB_SHA=${{ github.sha }}"
           shell: /bin/bash
           install: |
             apt-get update -y
@@ -360,34 +378,37 @@ jobs:
           fi
         shell: bash
 
-      - name: Renommer le paquet en dss-assistance
+      - name: Renommer le paquet en ${{ matrix.variante.fichier }}
         run: |
           set -euo pipefail
           mkdir -p SignOutput
           deb=$(ls rustdesk-*-x86_64.deb)
-          bash .github/dss/linux/rebrander-deb.sh "$deb" "SignOutput/dss-assistance-${VERSION}-x86_64.deb" \
-            flutter/assets/icon.svg res/128x128@2x.png
+          bash .github/dss/linux/rebrander-deb.sh "$deb" "SignOutput/${{ matrix.variante.fichier }}-${DSS_VERSION}-x86_64.deb" \
+            flutter/assets/icon.svg res/128x128@2x.png "${{ matrix.variante.nom }}"
         shell: bash
 
       # DSS : version « universelle » AppImage (toutes distributions, sans installation ni
-      # service), faite à partir du .deb DSS avec la recette amont adaptée au nom dss-assistance.
+      # service), faite à partir du .deb DSS avec la recette amont adaptée au nom DSS.
       - name: AppImage universelle
         shell: bash
+        env:
+          NOM: ${{ matrix.variante.fichier }}
+          TITRE: ${{ matrix.variante.nom }}
         run: |
           set -euo pipefail
-          cp "SignOutput/dss-assistance-${VERSION}-x86_64.deb" appimage/rustdesk.deb
+          cp "SignOutput/${NOM}-${DSS_VERSION}-x86_64.deb" appimage/rustdesk.deb
           pushd appimage
-          sed -e 's|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/rustdesk.png|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/dss-assistance.png|' \
-              -e 's|cp ../res/scalable.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/rustdesk.svg|cp ../flutter/assets/icon.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/dss-assistance.svg|' \
-              -e 's|^    id: rustdesk$|    id: dss-assistance|' \
-              -e 's|^    name: rustdesk$|    name: DSS-Assistance|' \
-              -e 's|^    icon: rustdesk$|    icon: dss-assistance|' \
-              -e 's|^    exec: usr/share/rustdesk/rustdesk$|    exec: usr/share/dss-assistance/dss-assistance|' \
-              -e 's|\$APPDIR/usr/share/rustdesk/lib|$APPDIR/usr/share/dss-assistance/lib|' \
+          sed -e 's|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/rustdesk.png|cp ../res/$i\\x$i.png ./AppDir/usr/share/icons/hicolor/$i\\x$i/apps/'"$NOM"'.png|' \
+              -e 's|cp ../res/scalable.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/rustdesk.svg|cp ../flutter/assets/icon.svg ./AppDir/usr/share/icons/hicolor/scalable/apps/'"$NOM"'.svg|' \
+              -e 's|^    id: rustdesk$|    id: '"$NOM"'|' \
+              -e 's|^    name: rustdesk$|    name: '"$TITRE"'|' \
+              -e 's|^    icon: rustdesk$|    icon: '"$NOM"'|' \
+              -e 's|^    exec: usr/share/rustdesk/rustdesk$|    exec: usr/share/'"$NOM"'/'"$NOM"'|' \
+              -e 's|\$APPDIR/usr/share/rustdesk/lib|$APPDIR/usr/share/'"$NOM"'/lib|' \
               AppImageBuilder-x86_64.yml > AppImageBuilder-dss.yml
           # chaque remplacement doit avoir eu lieu
-          for motif in 'apps/dss-assistance.png' 'apps/dss-assistance.svg' 'id: dss-assistance' 'name: DSS-Assistance' \
-                       'icon: dss-assistance' 'exec: usr/share/dss-assistance/dss-assistance' 'usr/share/dss-assistance/lib'; do
+          for motif in "apps/${NOM}.png" "apps/${NOM}.svg" "id: ${NOM}" "name: ${TITRE}" \
+                       "icon: ${NOM}" "exec: usr/share/${NOM}/${NOM}" "usr/share/${NOM}/lib"; do
             grep -qF "$motif" AppImageBuilder-dss.yml || { echo "::error::recette AppImage : $motif absent"; exit 1; }
           done
           ! grep -n 'rustdesk' AppImageBuilder-dss.yml | grep -v -E 'rustdesk\.deb|^[0-9]+: *#' || { echo "::error::recette AppImage : rustdesk restant"; exit 1; }
@@ -399,7 +420,7 @@ jobs:
           sudo appimage-builder --skip-tests --recipe ./AppImageBuilder-dss.yml
           cmp AppDir/AppRun appimage-build/AppRun/v2.0.0/AppRun-Release-x86_64
           popd
-          mv appimage/DSS-Assistance-*-x86_64.AppImage "SignOutput/dss-assistance-${VERSION}-x86_64.AppImage"
+          mv appimage/"${TITRE}"-*-x86_64.AppImage "SignOutput/${NOM}-${DSS_VERSION}-x86_64.AppImage"
 
       - name: Empreintes SHA-256
         run: |
@@ -410,6 +431,6 @@ jobs:
       - name: Upload DSS Linux
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: dss-assistance-linux-x64
+          name: ${{ matrix.variante.fichier }}-linux-x64
           path: ./SignOutput
           if-no-files-found: error

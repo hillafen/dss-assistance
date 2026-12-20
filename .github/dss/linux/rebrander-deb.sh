@@ -1,20 +1,22 @@
 #!/bin/bash
 # DSS-Informatique : transforme le paquet rustdesk-<version>.deb produit par build.py en
-# paquet « dss-assistance ». Sous Linux, le programme se repère grâce au nom de l'application
+# paquet « dss-assistance » (ou « dss-technicien »). Sous Linux, le programme se repère grâce au nom de l'application
 # en minuscules (service systemd, recherche des processus « dss-assistance --server »,
 # fichier .desktop, schéma d'URL) : tout doit donc s'appeler dss-assistance.
 # Seul /usr/lib/rustdesk/libdrmtap.so.0 garde son chemin : il est chargé par chemin absolu
 # (src/server/drmtap_dl.rs).
 #
-# Usage : rebrander-deb.sh <entrée.deb> <sortie.deb> <icône.svg> <icône-256.png>
+# Usage : rebrander-deb.sh <entrée.deb> <sortie.deb> <icône.svg> <icône-256.png> [<Titre>]
+# Titre : DSS-Assistance (par défaut) ou DSS-Technicien ; le nom du paquet est le titre en minuscules.
 set -euo pipefail
 
 ENTREE=$1
 SORTIE=$2
 ICONE_SVG=$3
 ICONE_PNG=$4
-NOM=dss-assistance
-TITRE=DSS-Assistance
+TITRE=${5:-DSS-Assistance}
+NOM=${TITRE,,}
+[[ "$NOM" =~ ^dss-(assistance|technicien)$ ]] || { echo "::error::titre inattendu : $TITRE"; exit 1; }
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
