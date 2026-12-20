@@ -38,7 +38,7 @@ NOTIFIER = "/usr/local/sbin/dss-notify"
 # Configuration copiée ; tout fichier secret en est exclu ci-dessous.
 CONFIG = ["/etc/dss", "/etc/ssh/sshd_config.d", "/etc/systemd/journald.conf.d",
           "/opt/rustdesk/docker-compose.yml"] + sorted(glob.glob("/etc/systemd/system/dss-*"))
-SECRETS = {"gestion-dssa", "ddns.auth", "hc-url", "o2switch-ftp"}
+SECRETS = {"ddns.auth", "hc-url", "ntfy-topic", "o2switch-ftp"}
 NOM = re.compile(r"serveur01-(\d{4})-(\d{2})-(\d{2})\.tar\.gz\.age")
 JOURS, MOIS = 30, 12
 CHAINE = "/etc/dss/sauvegarde-chaine.pem"
@@ -54,7 +54,8 @@ def notifier(texte):
 
 
 def filtre(info):
-    if os.path.basename(info.name) in SECRETS or info.name.endswith((".key", ".pem")):
+    nom = os.path.basename(info.name)
+    if nom in SECRETS or nom.startswith("gestion-") or nom.endswith((".key", ".pem")):
         return None
     return info
 
