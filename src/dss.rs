@@ -75,6 +75,12 @@ pub fn appliquer() {
         }),
         false,
     );
+    if est_technicien() {
+        // Connexions entrantes sur le PC du technicien : seulement par un clic sur « Accepter »,
+        // jamais avec le mot de passe (l'inversion des rôles passe par son autorisation à part).
+        // Valeur par défaut : modifiable dans Sécurité.
+        crate::common::appliquer_reglages_dss(json!({ "approve-mode": "click" }), false);
+    }
 
     // Valeurs imposées, non modifiables.
     let mut imposes = json!({
