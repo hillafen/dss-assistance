@@ -266,6 +266,11 @@ jobs:
           cd publication
           # garde-fou : aucun fichier DSS-Technicien ne doit être publié
           if ls | grep -qi technicien; then echo "::error::fichier technicien dans la publication"; exit 1; fi
+          # copies au nom fixe pour le site : releases/latest/download/dss-assistance-x86_64.<ext>
+          # (les mises à jour automatiques, elles, utilisent les noms versionnés de la fiche)
+          for ext in msi exe deb AppImage; do
+            cp "dss-assistance-$VERSION-x86_64.$ext" "dss-assistance-x86_64.$ext"
+          done
           sha256sum *.msi *.exe *.deb *.AppImage > SHA256SUMS.txt
           cat > notes.md <<EOF
           DSS-Assistance $VERSION pour Windows (msi, exe) et Linux (deb, AppImage), basé sur RustDesk (AGPL-3.0).
