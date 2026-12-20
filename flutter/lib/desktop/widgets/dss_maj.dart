@@ -59,7 +59,10 @@ Future<bool> dssVerifierMaj(BuildContext context) async {
         version: version,
         actuelle: '${m['actuelle'] ?? ''}',
         page: '${m['page'] ?? ''}',
-        portable: m['mode'] == 'portable' || m['mode'] == 'technicien',
+        // portable, technicien et Linux : annonce seule, ouverture de la page
+        portable: m['mode'] == 'portable' ||
+            m['mode'] == 'technicien' ||
+            m['mode'] == 'linux',
         technicien: m['mode'] == 'technicien',
       ),
     );

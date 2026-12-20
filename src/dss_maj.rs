@@ -15,7 +15,7 @@
 //!   où son brouillon privé n'est visible qu'après connexion ; aucune installation automatique.
 //! - Jamais pendant une session d'assistance.
 
-#![cfg_attr(not(windows), allow(dead_code))]
+#![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 
 use hbb_common::{
     anyhow::{anyhow, Context},
@@ -197,7 +197,8 @@ pub fn lire_fiche(
 }
 
 // ---------------------------------------------------------------------------
-// Windows : recherche, téléchargement et installation.
+// Windows : recherche, téléchargement et installation. Linux : recherche et annonce seules
+// (la page de téléchargement est ouverte ; installation automatique prévue en V2).
 // ---------------------------------------------------------------------------
 
 /// Page où récupérer DSS-Technicien : ses fichiers ne sont jamais publiés, ils sont dans un
@@ -219,7 +220,17 @@ fn mode() -> &'static str {
     }
 }
 
-#[cfg(windows)]
+/// Linux : "technicien" ou "linux" ; dans les deux cas on annonce seulement.
+#[cfg(target_os = "linux")]
+fn mode() -> &'static str {
+    if crate::dss::variante() == "technicien" {
+        "technicien"
+    } else {
+        "linux"
+    }
+}
+
+#[cfg(any(windows, target_os = "linux"))]
 fn telecharger_petit(url: &str, max: u64) -> ResultType<Vec<u8>> {
     use std::io::Read;
     let client = crate::hbbs_http::create_http_client_with_url_strict(url)?;
@@ -238,7 +249,7 @@ fn telecharger_petit(url: &str, max: u64) -> ResultType<Vec<u8>> {
     Ok(octets)
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn chercher() -> ResultType<Option<MajDispo>> {
     let Some(cle) = cle_publique(CLE_PUBLIQUE) else {
         log::info!("DSS : pas de clé de mise à jour compilée, recherche désactivée");
@@ -248,10 +259,20 @@ fn chercher() -> ResultType<Option<MajDispo>> {
     let fiche = telecharger_petit(&base, FICHE_MAX)?;
     let sig = telecharger_petit(&format!("{base}.sig"), SIGNATURE_MAX)?;
     let format = match mode() {
-        "portable" | "technicien" => None,
+        "portable" | "technicien" | "linux" => None,
         m => Some(m),
     };
     lire_fiche(&fiche, &sig, &cle, version(), crate::dss::variante(), format)
+}
+
+/// Linux : on n'annonce rien pendant une session ouverte dans cette interface.
+#[cfg(target_os = "linux")]
+fn session_en_cours() -> bool {
+    #[cfg(feature = "flutter")]
+    if crate::flutter::sessions::nombre_de_sessions() > 0 {
+        return true;
+    }
+    false
 }
 
 /// Une session d'assistance est-elle en cours (entrante ou sortante) ?
@@ -298,7 +319,7 @@ fn session_en_cours() -> bool {
 /// Pour l'interface : `{}` s'il n'y a rien, `{"occupe":true}` pendant une session,
 /// sinon `{"version","actuelle","page","mode"}`.
 pub fn verifier_json() -> String {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         if session_en_cours() {
             return r#"{"occupe":true}"#.to_owned();
