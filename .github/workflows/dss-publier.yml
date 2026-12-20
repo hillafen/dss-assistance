@@ -95,7 +95,6 @@ jobs:
           RUN: ${{ inputs.compilation }}
         run: |
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n dss-assistance-windows-x64 -D artefacts/dss-assistance-windows-x64
-          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n dss-technicien-windows-x64 -D artefacts/dss-technicien-windows-x64
 
       - name: Fiche dss-maj.json
         env:
@@ -188,9 +187,11 @@ jobs:
           COMMIT: ${{ needs.preparer.outputs.commit }}
         run: |
           cd publication
+          # garde-fou : aucun fichier DSS-Technicien ne doit être publié
+          if ls | grep -qi technicien; then echo "::error::fichier technicien dans la publication"; exit 1; fi
           sha256sum *.msi *.exe > SHA256SUMS.txt
           cat > notes.md <<EOF
-          DSS-Assistance et DSS-Technicien $VERSION, basés sur RustDesk (AGPL-3.0).
+          DSS-Assistance $VERSION, basé sur RustDesk (AGPL-3.0).
 
           - Sources exactes de cette version : https://github.com/$GITHUB_REPOSITORY/tree/$COMMIT
           - Empreintes SHA-256 : SHA256SUMS.txt

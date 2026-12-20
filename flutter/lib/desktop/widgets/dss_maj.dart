@@ -59,7 +59,8 @@ Future<bool> dssVerifierMaj(BuildContext context) async {
         version: version,
         actuelle: '${m['actuelle'] ?? ''}',
         page: '${m['page'] ?? ''}',
-        portable: m['mode'] == 'portable',
+        portable: m['mode'] == 'portable' || m['mode'] == 'technicien',
+        technicien: m['mode'] == 'technicien',
       ),
     );
   }
@@ -81,11 +82,13 @@ class _DssMajDialogue extends StatefulWidget {
   final String actuelle;
   final String page;
   final bool portable;
+  final bool technicien;
   const _DssMajDialogue({
     required this.version,
     required this.actuelle,
     required this.page,
     required this.portable,
+    required this.technicien,
   });
 
   @override
@@ -146,7 +149,11 @@ class _DssMajDialogueState extends State<_DssMajDialogue> {
               _message ??
                   _dssTexte(_enCours
                       ? 'maj-en-cours'
-                      : (widget.portable ? 'maj-portable' : 'maj-autorisation')),
+                      : (widget.technicien
+                          ? 'maj-technicien'
+                          : widget.portable
+                              ? 'maj-portable'
+                              : 'maj-autorisation')),
               style: const TextStyle(fontSize: 12),
             ),
             if (_enCours)

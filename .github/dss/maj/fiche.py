@@ -2,8 +2,8 @@
 
 Usage : python3 fiche.py <version> <page> <commit> <dossier des artefacts> <dossier de sortie>
 
-Le dossier des artefacts contient un sous-dossier par version (client, technicien), chacun
-avec son SHA256SUMS.txt produit par la compilation. Chaque fichier attendu est recompté
+Le dossier des artefacts contient le sous-dossier du client (DSS-Technicien n'est jamais
+publié), avec son SHA256SUMS.txt produit par la compilation. Chaque fichier attendu est recompté
 (taille, SHA-256) et comparé à SHA256SUMS.txt, puis copié dans le dossier de sortie avec
 la fiche. Seule la bibliothèque standard est utilisée.
 """
@@ -15,7 +15,8 @@ import shutil
 import sys
 from datetime import datetime, timezone
 
-VARIANTES = {"client": "dss-assistance", "technicien": "dss-technicien"}
+# DSS-Technicien n'est jamais publié : la fiche et la version GitHub ne portent que le client.
+VARIANTES = {"client": "dss-assistance"}
 FORMATS = ("msi", "exe")
 
 

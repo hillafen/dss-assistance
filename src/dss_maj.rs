@@ -3,14 +3,16 @@
 //! Chaque version publiée sur GitHub (étiquette « dss-vX.Y.Z ») contient une fiche
 //! `dss-maj.json` et sa signature `dss-maj.json.sig` (ed25519, en base64). Le programme
 //! ne croit la fiche que si elle est signée par la clé dont la partie publique est
-//! compilée ici (`res/dss/cle-maj-publique.txt`). La fiche donne, pour chaque version
-//! (client, technicien) et chaque format (msi, exe), le nom, la taille et l'empreinte
-//! SHA-256 du fichier : un fichier téléchargé qui ne correspond pas est refusé.
+//! compilée ici (`res/dss/cle-maj-publique.txt`). La fiche donne, pour le client et chaque
+//! format (msi, exe), le nom, la taille et l'empreinte SHA-256 du fichier : un fichier
+//! téléchargé qui ne correspond pas est refusé. DSS-Technicien n'est jamais publié.
 //!
 //! - Programme installé par le MSI : le MSI est téléchargé, vérifié puis installé
 //!   avec la seule barre de progression (Windows demande l'autorisation).
 //! - Programme installé depuis l'exe : l'exe est téléchargé, vérifié et lancé en mise à jour.
 //! - Version portable (non installée) : on propose seulement d'ouvrir la page de téléchargement.
+//! - DSS-Technicien : on signale la nouvelle version et on ouvre la page des compilations
+//!   GitHub (ses fichiers n'y sont visibles qu'après connexion) ; aucune installation automatique.
 //! - Jamais pendant une session d'assistance.
 
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -198,10 +200,18 @@ pub fn lire_fiche(
 // Windows : recherche, téléchargement et installation.
 // ---------------------------------------------------------------------------
 
+/// Page où récupérer DSS-Technicien : ses fichiers ne sont jamais publiés, ils restent
+/// dans les compilations GitHub (connexion à GitHub nécessaire).
+pub const PAGE_TECHNICIEN: &str =
+    "https://github.com/hillafen/dss-assistance/actions/workflows/dss-windows.yml";
+
+/// "technicien" (pas d'installation automatique : rien n'est publié pour lui),
 /// "msi" (installé par le MSI), "exe" (installé depuis l'exe) ou "portable".
 #[cfg(windows)]
 fn mode() -> &'static str {
-    if !crate::platform::is_installed() {
+    if crate::dss::variante() == "technicien" {
+        "technicien"
+    } else if !crate::platform::is_installed() {
         "portable"
     } else if crate::platform::is_msi_installed().unwrap_or(false) {
         "msi"
@@ -239,7 +249,7 @@ fn chercher() -> ResultType<Option<MajDispo>> {
     let fiche = telecharger_petit(&base, FICHE_MAX)?;
     let sig = telecharger_petit(&format!("{base}.sig"), SIGNATURE_MAX)?;
     let format = match mode() {
-        "portable" => None,
+        "portable" | "technicien" => None,
         m => Some(m),
     };
     lire_fiche(&fiche, &sig, &cle, version(), crate::dss::variante(), format)
@@ -254,7 +264,7 @@ fn session_en_cours() -> bool {
     if crate::flutter::sessions::nombre_de_sessions() > 0 {
         return true;
     }
-    if mode() == "portable" {
+    if mode() != "msi" && mode() != "exe" {
         return false;
     }
     let reponse = hbb_common::tokio::runtime::Builder::new_current_thread()
@@ -296,10 +306,15 @@ pub fn verifier_json() -> String {
         }
         match chercher() {
             Ok(Some(m)) => {
+                let page = if mode() == "technicien" {
+                    PAGE_TECHNICIEN.to_owned()
+                } else {
+                    m.page
+                };
                 return serde_json::json!({
                     "version": m.version,
                     "actuelle": version(),
-                    "page": m.page,
+                    "page": page,
                     "mode": mode(),
                 })
                 .to_string()
