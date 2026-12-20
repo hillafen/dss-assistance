@@ -1,0 +1,10 @@
+[Unit]
+Description=DSS - copie de la sauvegarde DSS Gestion chaque nuit vers 4 h 30
+
+[Timer]
+OnCalendar=*-*-* 04:30
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,102 @@
+#!/usr/bin/python3 -I
+"""DSS : copie nocturne sur serveur01 de la dernière sauvegarde de DSS Gestion.
+
+DSS Gestion (hébergé chez o2switch) ne pousse rien : c'est serveur01 qui vient chercher,
+chaque nuit après 4 h, le dernier fichier dss-*.dss avec le jeton « Copie des sauvegardes »
+(préfixe dsss_, passé par systemd : LoadCredential=dsss). Le fichier est chiffré avec la clé
+publique de Sébastien : serveur01 ne peut pas l'ouvrir et n'a pas à le faire.
+  - pas de nouveau téléchargement si le fichier du même nom est déjà là ;
+  - empreinte SHA-256 vérifiée avant de garder le fichier ;
+  - copies de plus de 12 mois effacées.
+Usage : dss-copie-gestion
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ADRESSE = "https://gestion.dss-informatique.com/api/assistance/sauvegarde"
+DOSSIER = "/var/backups/dss-gestion"
+NOTIFIER = "/usr/local/sbin/dss-notify"
+NOM = re.compile(r"dss-[A-Za-z0-9._-]{1,120}\.dss")
+EMPREINTE = re.compile(r"[0-9a-f]{64}")
+TAILLE_MAX = 4 * 1024 ** 3   # garde-fou : 4 Gio
+GARDER_JOURS = 366
+
+
+def notifier(texte):
+    print(texte)
+    if os.path.exists(NOTIFIER):
+        subprocess.run([NOTIFIER, texte], check=False)
+
+
+def jeton():
+    dossier = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not dossier:
+        raise RuntimeError("jeton absent (LoadCredential=dsss)")
+    j = open(os.path.join(dossier, "dsss"), encoding="utf-8").read().strip()
+    if not re.fullmatch(r"dsss_[A-Za-z0-9_-]{16,200}", j):
+        raise RuntimeError("jeton invalide (préfixe dsss_ attendu)")
+    return j
+
+
+def nettoyer():
+    limite = time.time() - GARDER_JOURS * 86400
+    effaces = 0
+    for n in os.listdir(DOSSIER):
+        chemin = os.path.join(DOSSIER, n)
+        if n.endswith(".partiel") or (NOM.fullmatch(n) and os.path.getmtime(chemin) < limite):
+            os.remove(chemin)
+            effaces += not n.endswith(".partiel")
+    return effaces
+
+
+def main():
+    try:
+        os.makedirs(DOSSIER, mode=0o700, exist_ok=True)
+        requete = urllib.request.Request(ADRESSE, headers={
+            "Authorization": "Bearer " + jeton(), "User-Agent": "dss-copie-gestion"})
+        try:
+            reponse = urllib.request.urlopen(requete, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print("Gestion n'a pas encore de sauvegarde : rien à copier.")
+                return 0
+            raise RuntimeError(f"Gestion répond {e.code}") from None
+        with reponse:
+            nom = reponse.headers.get("X-DSS-Sauvegarde-Nom", "")
+            attendu = reponse.headers.get("X-DSS-Sauvegarde-SHA256", "").strip().lower()
+            if not NOM.fullmatch(nom) or not EMPREINTE.fullmatch(attendu):
+                raise RuntimeError("en-têtes de Gestion inattendus (nom ou empreinte)")
+            final = os.path.join(DOSSIER, nom)
+            if os.path.exists(final):
+                print(f"Déjà copiée : {nom}. {nettoyer()} ancienne(s) effacée(s).")
+                return 0
+            partiel = final + ".partiel"
+            somme, taille = hashlib.sha256(), 0
+            with open(partiel, "wb") as f:
+                while bloc := reponse.read(1024 * 1024):
+                    taille += len(bloc)
+                    if taille > TAILLE_MAX:
+                        raise RuntimeError("fichier plus gros que prévu, abandon")
+                    somme.update(bloc)
+                    f.write(bloc)
+                f.flush()
+                os.fsync(f.fileno())
+        if somme.hexdigest() != attendu:
+            os.remove(partiel)
+            raise RuntimeError(f"empreinte SHA-256 différente pour {nom}, fichier rejeté")
+        os.rename(partiel, final)
+        print(f"Copiée : {nom} ({taille} octets, SHA-256 vérifiée). {nettoyer()} ancienne(s) effacée(s).")
+        return 0
+    except Exception as e:  # noqa: BLE001
+        notifier(f"Copie de la sauvegarde DSS Gestion sur serveur01 en échec : {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

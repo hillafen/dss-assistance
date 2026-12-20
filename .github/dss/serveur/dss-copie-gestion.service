@@ -1,0 +1,16 @@
+[Unit]
+Description=DSS - copie sur serveur01 de la dernière sauvegarde de DSS Gestion
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/dss-copie-gestion
+LoadCredential=dsss:/etc/dss/gestion-dsss
+ReadWritePaths=/var/backups/dss-gestion
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=1800
