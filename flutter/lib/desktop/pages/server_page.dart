@@ -980,7 +980,9 @@ class _CmControlPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: buildButton(context,
-                    color: MyTheme.accent,
+                    // DSS : vert, pour ne pas ressembler à un bouton grisé
+                    // sur le thème rouge de DSS-Technicien.
+                    color: Colors.green.shade600,
                     onClick: () => handleVoiceCall(true),
                     icon: Icon(
                       Icons.call_rounded,
