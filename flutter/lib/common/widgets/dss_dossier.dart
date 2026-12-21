@@ -145,6 +145,48 @@ void dssDemarrerEnvoiJournal() {
       const Duration(minutes: 15), (_) => unawaited(dssEnvoyerJournal()));
 }
 
+const String _kDssAdressePoste =
+    'https://gestion.dss-informatique.com/api/assistance/technicien/poste';
+const String _kDssEtatPoste = 'dss-etat-poste';
+Timer? _dssPosteMinuteur;
+
+/// Inscription de ce PC dans la liste des techniciens de DSS Gestion (liste
+/// blanche des clients). Garde le dernier état connu : actif, attente, retire, plein.
+Future<void> dssEnregistrerPoste() async {
+  final jeton = bind.mainGetLocalOption(key: _kDssJeton).trim();
+  if (jeton.isEmpty) return;
+  final id = (await bind.mainGetMyId()).trim();
+  if (!RegExp(r'^[A-Za-z0-9_-]{6,32}$').hasMatch(id)) return;
+  try {
+    final r = await http.post(Uri.parse(_kDssAdressePoste),
+        headers: {
+          'Authorization': 'Bearer $jeton',
+          'X-DSS-Jeton': jeton,
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'id': id,
+          'nom': Platform.localHostname,
+          'version': _t('version'),
+        }));
+    final etat = {200: 'actif', 202: 'attente', 403: 'retire', 409: 'plein'}[
+        r.statusCode];
+    if (etat != null) {
+      await bind.mainSetLocalOption(key: _kDssEtatPoste, value: etat);
+    }
+  } catch (_) {}
+}
+
+String dssEtatPoste() => bind.mainGetLocalOption(key: _kDssEtatPoste);
+
+/// Au démarrage de la version technicien, puis une fois par jour.
+void dssDemarrerEnregistrementPoste() {
+  if (!dssEstTechnicien() || _dssPosteMinuteur != null) return;
+  unawaited(dssEnregistrerPoste());
+  _dssPosteMinuteur = Timer.periodic(
+      const Duration(hours: 24), (_) => unawaited(dssEnregistrerPoste()));
+}
+
 /// Existence du dossier dans DSS Gestion : true, false, ou null si la
 /// vérification est impossible (pas de jeton, pas de réseau, erreur).
 Future<bool?> _dssVerifierDossier(String dossier) async {
@@ -396,6 +438,12 @@ class _DssJetonGestionState extends State<DssJetonGestion> {
     await bind.mainSetLocalOption(key: _kDssJeton, value: valeur.trim());
     _champ.clear();
     setState(() => _enregistre = valeur.trim().isNotEmpty);
+    if (valeur.trim().isEmpty) {
+      await bind.mainSetLocalOption(key: _kDssEtatPoste, value: '');
+    } else {
+      await dssEnregistrerPoste();
+    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -406,6 +454,13 @@ class _DssJetonGestionState extends State<DssJetonGestion> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(_t(_enregistre ? 'jeton-present' : 'jeton-absent')),
+          if (_enregistre && dssEtatPoste().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(_t('poste-${dssEtatPoste()}'),
+                style: TextStyle(
+                    fontSize: 12,
+                    color: dssEtatPoste() == 'actif' ? null : Colors.orange)),
+          ],
           const SizedBox(height: 4),
           Text(
             dssJournalEnAttente() == 0

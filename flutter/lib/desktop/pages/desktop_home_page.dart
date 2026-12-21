@@ -889,6 +889,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       }
       // DSS (technicien) : envoi du journal des appels à serveur01.
       dssDemarrerEnvoiJournal();
+      // DSS (technicien) : inscription dans la liste blanche de DSS Gestion.
+      dssDemarrerEnregistrementPoste();
       // DSS : recherche d’une nouvelle version DSS à l’ouverture, puis chaque jour.
       if (!mounted) return;
       if (await dssVerifierMaj(context)) await _dssRemesurer();

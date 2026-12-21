@@ -22,6 +22,7 @@ pub use self::rendezvous_mediator::*;
 /// cbindgen:ignore
 pub mod common;
 pub mod dss;
+pub mod dss_liste_blanche;
 pub mod dss_maj;
 pub mod dss_sonnerie;
 #[cfg(not(any(target_os = "ios")))]

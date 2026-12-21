@@ -110,6 +110,9 @@ pub fn appliquer() {
         }
     }
     crate::common::appliquer_reglages_dss(imposes, true);
+    if !est_technicien() {
+        crate::dss_liste_blanche::appliquer_au_demarrage();
+    }
 
     {
         let mut durs = config::HARD_SETTINGS.write().unwrap();
@@ -820,6 +823,26 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "The technician token starts with dsst_",
         ),
         "dossier-retour" => ("Retour", "Zurück", "Back"),
+        "poste-actif" => (
+            "Ce PC est dans la liste des techniciens : les clients acceptent ses connexions.",
+            "Dieser PC steht in der Technikerliste: Kunden nehmen seine Verbindungen an.",
+            "This PC is on the technician list: clients accept its connections.",
+        ),
+        "poste-attente" => (
+            "En attente de validation dans DSS Gestion (Paramètres > DSS-Assistance > PC techniciens).",
+            "Wartet auf Freigabe in DSS Gestion (Paramètres > DSS-Assistance > PC techniciens).",
+            "Waiting for approval in DSS Gestion (Paramètres > DSS-Assistance > PC techniciens).",
+        ),
+        "poste-retire" => (
+            "Ce PC a été retiré de la liste des techniciens dans DSS Gestion : les clients refusent ses connexions.",
+            "Dieser PC wurde in DSS Gestion aus der Technikerliste entfernt: Kunden lehnen seine Verbindungen ab.",
+            "This PC was removed from the technician list in DSS Gestion: clients refuse its connections.",
+        ),
+        "poste-plein" => (
+            "DSS Gestion refuse ce PC : la liste des techniciens est pleine.",
+            "DSS Gestion lehnt diesen PC ab: die Technikerliste ist voll.",
+            "DSS Gestion refuses this PC: the technician list is full.",
+        ),
         "journal-a-jour" => (
             "Journal des appels : tout est envoyé au serveur.",
             "Anrufprotokoll: alles an den Server gesendet.",
