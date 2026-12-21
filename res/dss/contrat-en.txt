@@ -1,4 +1,4 @@
-Version 1.1 of 21 December 2026
+Version 1.2 of 22 December 2026
 
 Please read this document in full. It sets out the licence of the DSS-Assistance software and the terms of the DSS-Informatique remote support service.
 
@@ -23,9 +23,10 @@ Depending on the permissions set on your computer, the technician can see your s
 6. Personal data
 The data controller is DSS-Informatique (Sébastien Dos Santos, EI). To work, the software communicates with the DSS-Informatique server, located on its premises in France. This server keeps:
 - the register of computers (ID, technical identifier, public key, IP address, registration date) for 3 years after the last service, after which it is deleted automatically;
-- the log of remote sessions (date, computer ID, case number, with none of the session content), deleted together with the computer 3 years after the last service;
+- the log of remote sessions (date, duration, computer ID, technician’s PC, case number, with none of the session content), deleted together with the computer 3 years after the last service;
 - connection logs (IP addresses, dates and times) for 6 months at most.
 These data are backed up every night: one copy on site, kept for 7 days, and an encrypted copy with the hosting provider o2switch in France, kept for 12 months at most.
+The log passes through DSS Gestion, DSS-Informatique’s management software, hosted by o2switch in France, and is deleted there as soon as it has reached the server (30 days at most). The date, duration and computer ID of each session are also recorded in your case file and kept with it.
 As an exception, if a dispute is ongoing, the data relating to it is kept in a restricted-access archive until the dispute is finally settled or the limitation period expires. Invoices and work orders are kept for 10 years, as required by the French Commercial Code, outside this server.
 The picture and content of sessions are end-to-end encrypted: the server can neither read nor store them. This data is used to provide the support you ask for (performance of the contract) and to secure the service (legitimate interest). Only DSS-Informatique has access to it: it is not sold, passed on to third parties or transferred outside the European Union. To check whether a new version is available, the software contacts GitHub (Microsoft, United States, certified under the Data Privacy Framework) when it opens and then once a day, and when an update is downloaded: GitHub then receives the computer's IP address and technical connection information, and no other data. You have the right to access, correct, erase, restrict, object and to data portability; write to contact@dss-informatique.fr. You can also complain to a data protection authority (in France: CNIL, www.cnil.fr). Accepting this document is not general consent to the processing of your data. Details (in French): https://dss-informatique.fr/politique-de-confidentialite/.
 

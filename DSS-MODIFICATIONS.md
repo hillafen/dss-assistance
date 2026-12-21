@@ -42,3 +42,5 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 21/12/2026 | Version 1.0.4 | `res/dss/version.txt` |
 | 21/12/2026 | Journal des séances envoyé à DSS Gestion (HTTPS, jeton dsst_) au lieu de serveur01 par SSH : ligne au début de la séance, puis même uid avec la durée à la fin ; PC technicien noté ; séances refusées par Gestion signalées dans Paramètres | `flutter/lib/common/widgets/dss_dossier.dart`, `flutter/lib/desktop/pages/remote_tab_page.dart`, `src/dss.rs` |
 | 21/12/2026 | serveur01 : récupération nocturne du journal dans DSS Gestion (`dss-journal-gestion`) ; la purge prévient Gestion des ordinateurs effacés | `.github/dss/serveur/` |
+| 22/12/2026 | Contrat 1.2 (journal : durée, PC du technicien, passage par DSS Gestion, séances notées dans le dossier) : version de contrat 3, nouvelle acceptation | `res/dss/contrat-*.txt`, `src/dss.rs` |
+| 22/12/2026 | Version 1.0.5 | `res/dss/version.txt` |

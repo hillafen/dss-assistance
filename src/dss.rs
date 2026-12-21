@@ -929,7 +929,7 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
 }
 
 /// Version du contrat : à augmenter quand le texte change, pour le faire accepter à nouveau.
-pub const CONTRAT_VERSION: &str = "2";
+pub const CONTRAT_VERSION: &str = "3";
 const CONTRAT_FR: &str = include_str!("../res/dss/contrat-fr.txt");
 const CONTRAT_DE: &str = include_str!("../res/dss/contrat-de.txt");
 const CONTRAT_EN: &str = include_str!("../res/dss/contrat-en.txt");
