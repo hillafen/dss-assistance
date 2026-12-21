@@ -2503,7 +2503,8 @@ impl Connection<'_> {
     }
 
     fn audio_enabled(&self) -> bool {
-        self.audio && !self.disable_audio
+        // DSS : « Muet » coupe le son du PC, jamais l'appel vocal.
+        self.audio && (!self.disable_audio || self.voice_calling)
     }
 
     #[cfg(any(target_os = "windows", feature = "unix-file-copy-paste"))]
@@ -4160,7 +4161,8 @@ impl Connection<'_> {
                         _ => {}
                     },
                     Some(misc::Union::AudioFormat(format)) => {
-                        if !self.disable_audio {
+                        // DSS : la voix du technicien passe même en « Muet ».
+                        if !self.disable_audio || self.voice_calling {
                             // Drop the audio sender previously.
                             drop(std::mem::replace(&mut self.audio_sender, None));
                             self.audio_sender = Some(start_audio_thread());
@@ -4261,7 +4263,7 @@ impl Connection<'_> {
                     _ => {}
                 },
                 Some(message::Union::AudioFrame(frame)) => {
-                    if !self.disable_audio {
+                    if !self.disable_audio || self.voice_calling {
                         if let Some(sender) = &self.audio_sender {
                             allow_err!(sender.send(MediaData::AudioFrame(Box::new(frame))));
                         } else {
@@ -5092,6 +5094,15 @@ impl Connection<'_> {
                         self.audio_enabled() && accepted,
                     );
                 }
+            } else if accepted && self.disable_audio {
+                // DSS : en « Muet », le micro part quand même pendant l'appel.
+                if let Some(s) = self.server.upgrade() {
+                    s.write().unwrap().subscribe(
+                        super::audio_service::NAME,
+                        self.inner.clone(),
+                        self.audio_enabled(),
+                    );
+                }
             }
         } else {
             log::warn!("Possible a voice call attack.");
@@ -5104,6 +5115,13 @@ impl Connection<'_> {
         self.send_to_cm(Data::CloseVoiceCall("".to_owned()));
         self.voice_calling = false;
         if self.is_authed_view_camera_conn() {
+            if let Some(s) = self.server.upgrade() {
+                s.write()
+                    .unwrap()
+                    .subscribe(super::audio_service::NAME, self.inner.clone(), false);
+            }
+        } else if self.disable_audio {
+            // DSS : fin de l'appel en « Muet » : le son du PC reste coupé.
             if let Some(s) = self.server.upgrade() {
                 s.write()
                     .unwrap()

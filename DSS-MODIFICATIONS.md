@@ -29,3 +29,6 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 20/12/2026 | Inversion des rôles : plus d'attente d'un échange de clés que le serveur libre (hbbs) ne fait pas (échec « Failed to secure tcp » au bout de 18 s) | `src/client.rs` |
 | 20/12/2026 | Mise à jour Windows (MSI) : le service et les fenêtres DSS sont fermés avant msiexec, pour éviter la fenêtre « fichiers en cours d'utilisation, redémarrage nécessaire » | `src/platform/windows/verified_update.rs` |
 | 20/12/2026 | DSS-Technicien : « Accepter par clic » par défaut (aucune connexion entrante par mot de passe), modifiable dans Sécurité | `src/dss.rs` |
+| 21/12/2026 | Client : réglages modifiables par le technicien pendant une séance (la page Paramètres n'est plus verrouillée), valeurs imposées inchangées | `src/dss.rs` |
+| 21/12/2026 | « Muet » coupe le son du PC mais plus l'appel vocal (des deux côtés) | `src/server/connection.rs`, `src/client/io_loop.rs` |
+| 21/12/2026 | Sonnerie Windows (« Notification.Looping.Call », 30 s au plus) chez la personne aidée quand un appel vocal arrive, arrêtée à la réponse | `src/dss_sonnerie.rs`, `src/ui_cm_interface.rs`, `src/lib.rs`, `Cargo.toml` |

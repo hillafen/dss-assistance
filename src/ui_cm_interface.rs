@@ -284,6 +284,15 @@ impl<T: InvokeUiCM> ConnectionManager<T> {
     }
 
     fn remove_connection(&self, id: i32, close: bool) {
+        // DSS : séance fermée pendant que ça sonne.
+        if CLIENTS
+            .read()
+            .unwrap()
+            .get(&id)
+            .map_or(false, |c| c.incoming_voice_call)
+        {
+            crate::dss_sonnerie::arreter();
+        }
         if close {
             CLIENTS.write().unwrap().remove(&id);
         } else {
@@ -325,6 +334,7 @@ impl<T: InvokeUiCM> ConnectionManager<T> {
 
     #[cfg(not(target_os = "ios"))]
     fn voice_call_started(&self, id: i32) {
+        crate::dss_sonnerie::arreter();
         if let Some(client) = CLIENTS.write().unwrap().get_mut(&id) {
             client.incoming_voice_call = false;
             client.in_voice_call = true;
@@ -334,6 +344,8 @@ impl<T: InvokeUiCM> ConnectionManager<T> {
 
     #[cfg(not(target_os = "ios"))]
     fn voice_call_incoming(&self, id: i32) {
+        // DSS : prévenir la personne aidée par une sonnerie.
+        crate::dss_sonnerie::sonner();
         if let Some(client) = CLIENTS.write().unwrap().get_mut(&id) {
             client.incoming_voice_call = true;
             client.in_voice_call = false;
@@ -343,6 +355,7 @@ impl<T: InvokeUiCM> ConnectionManager<T> {
 
     #[cfg(not(target_os = "ios"))]
     fn voice_call_closed(&self, id: i32, _reason: &str) {
+        crate::dss_sonnerie::arreter();
         if let Some(client) = CLIENTS.write().unwrap().get_mut(&id) {
             client.incoming_voice_call = false;
             client.in_voice_call = false;

@@ -2507,7 +2507,10 @@ impl<T: InvokeUiSession> Remote<T> {
                     self.handler.handle_test_delay(t, peer).await;
                 }
                 Some(message::Union::AudioFrame(frame)) => {
-                    if !self.handler.lc.read().unwrap().disable_audio.v {
+                    // DSS : « Muet » coupe le son du PC, pas la voix pendant un appel.
+                    if !self.handler.lc.read().unwrap().disable_audio.v
+                        || self.stop_voice_call_sender.is_some()
+                    {
                         self.audio_sender
                             .send(MediaData::AudioFrame(Box::new(frame)))
                             .ok();

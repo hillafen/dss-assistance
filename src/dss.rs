@@ -103,6 +103,10 @@ pub fn appliquer() {
             m.insert("disable-udp".into(), json!("N"));
             // Mot de passe à usage unique seulement : aucun accès permanent au PC du client.
             m.insert("verification-method".into(), json!("use-temporary-password"));
+            // Le technicien peut modifier les réglages de DSS-Assistance pendant une séance
+            // (sinon la page Paramètres est verrouillée dès qu'une prise en main est en cours).
+            // Les valeurs imposées ci-dessus restent non modifiables.
+            m.insert("allow-remote-config-modification".into(), json!("Y"));
         }
     }
     crate::common::appliquer_reglages_dss(imposes, true);
