@@ -34,3 +34,4 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 21/12/2026 | Sonnerie Windows (« Notification.Looping.Call », 30 s au plus) chez la personne aidée quand un appel vocal arrive, arrêtée à la réponse | `src/dss_sonnerie.rs`, `src/ui_cm_interface.rs`, `src/lib.rs`, `Cargo.toml` |
 | 21/12/2026 | Installation MSI : le programme démarre au clic sur « Terminer » au lieu de cacher la dernière page (mises à jour silencieuses inchangées) | `res/msi/Package/Components/RustDesk.wxs`, `res/msi/Package/UI/MyInstallDlg.wxs` |
 | 21/12/2026 | Appel vocal : bouton Accepter rouge vif dans DSS-Technicien, vert DSS chez le client | `flutter/lib/desktop/pages/server_page.dart` |
+| 21/12/2026 | Après une mise à jour, la fenêtre relancée passe au premier plan | `flutter/lib/desktop/widgets/dss_maj.dart`, `flutter/lib/desktop/pages/desktop_home_page.dart` |

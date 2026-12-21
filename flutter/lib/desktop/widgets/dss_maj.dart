@@ -98,18 +98,39 @@ class _DssMajDialogue extends StatefulWidget {
   State<_DssMajDialogue> createState() => _DssMajDialogueState();
 }
 
+/// Option locale posée juste avant une mise à jour : au démarrage suivant, la
+/// fenêtre principale passe au premier plan (Windows la laisse sinon derrière).
+const String kDssMajPremierPlan = 'dss-maj-premier-plan';
+
+/// À appeler une fois la page d’accueil affichée.
+Future<void> dssPremierPlanApresMaj() async {
+  if (bind.mainGetLocalOption(key: kDssMajPremierPlan) != 'Y') return;
+  await bind.mainSetLocalOption(key: kDssMajPremierPlan, value: '');
+  await windowManager.show();
+  await windowManager.restore();
+  // Windows refuse de donner le focus à un programme lancé en arrière-plan :
+  // passer un instant « toujours au-dessus » l’amène quand même devant.
+  await windowManager.setAlwaysOnTop(true);
+  await windowManager.focus();
+  await Future.delayed(const Duration(milliseconds: 500));
+  await windowManager.setAlwaysOnTop(false);
+}
+
 class _DssMajDialogueState extends State<_DssMajDialogue> {
   bool _enCours = false;
   String? _message;
 
   Future<void> _installer() async {
     setState(() => _enCours = true);
+    // Le programme relancé par la mise à jour se mettra au premier plan.
+    await bind.mainSetLocalOption(key: kDssMajPremierPlan, value: 'Y');
     final r = await bind.mainGetCommon(key: 'dss-maj-installer');
     if (!mounted) return;
     if (r == 'ok' || r == 'rien') {
       Navigator.of(context).pop();
       return;
     }
+    await bind.mainSetLocalOption(key: kDssMajPremierPlan, value: '');
     setState(() {
       _enCours = false;
       _message = _dssTexte(r == 'occupe' ? 'maj-occupe' : 'maj-erreur');

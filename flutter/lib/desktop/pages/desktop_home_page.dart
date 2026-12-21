@@ -878,6 +878,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      // DSS : relancé par une mise à jour : au premier plan.
+      await dssPremierPlanApresMaj();
+      if (!mounted) return;
       final affiche = await dssVerifierContrat(context);
       // DSS : après le contrat, on remesure l’accueil et on remet la fenêtre
       // à la bonne taille (les cartes d’aide ont pu arriver pendant la lecture).
