@@ -1,0 +1,158 @@
+#!/usr/bin/python3 -I
+"""DSS : récupère chaque nuit le journal de DSS-Technicien déposé dans DSS Gestion.
+
+À partir de DSS-Assistance 1.0.5, DSS-Technicien envoie le journal (date, ID RustDesk,
+n° de dossier, PC technicien, durée) à DSS Gestion en HTTPS. serveur01 vient le chercher
+avec le jeton dssa_ (LoadCredential=dssa), l'ajoute à /var/lib/dss-journal/journal.sqlite,
+puis confirme à Gestion les lignes reçues : Gestion les efface de son transit.
+  - une ligne déjà reçue (même uid) qui revient avec sa durée est une mise à jour ;
+  - une ligne invalide n'est pas confirmée : elle reste dans Gestion, qui alerte au bout de 3 jours.
+Usage : dss-journal-gestion
+"""
+import datetime
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import urllib.request
+
+GESTION = "https://gestion.dss-informatique.com/api/assistance/"
+BASE = "/var/lib/dss-journal/journal.sqlite"
+NOTIFIER = "/usr/local/sbin/dss-notify"
+PAGES_MAX = 20
+UID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+ID = re.compile(r"[A-Za-z0-9_-]{6,32}")
+DOSSIER = re.compile(r"D-\d{8}-\d{3}")
+
+
+def notifier(texte):
+    print(texte)
+    if os.path.exists(NOTIFIER):
+        subprocess.run([NOTIFIER, texte], check=False)
+
+
+def jeton():
+    dossier = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not dossier:
+        raise RuntimeError("lancer via systemd (LoadCredential=dssa)")
+    with open(os.path.join(dossier, "dssa"), encoding="utf-8") as f:
+        j = f.read().strip()
+    if not re.fullmatch(r"dssa_[A-Za-z0-9_-]{16,200}", j):
+        raise RuntimeError("jeton dssa_ invalide")
+    return j
+
+
+def appel(chemin, j, corps=None):
+    entetes = {"Authorization": f"Bearer {j}", "Accept": "application/json",
+               "User-Agent": "dss-server-01"}
+    donnees = None
+    if corps is not None:
+        donnees = json.dumps(corps).encode()
+        entetes["Content-Type"] = "application/json"
+    req = urllib.request.Request(GESTION + chemin, data=donnees, headers=entetes,
+                                 method="POST" if corps is not None else "GET")
+    with urllib.request.urlopen(req, timeout=60) as r:
+        if r.status != 200:
+            raise ValueError(f"{chemin} : HTTP {r.status}")
+        return json.loads(r.read(20_000_001))
+
+
+def date_valide(texte):
+    try:
+        d = datetime.datetime.fromisoformat(str(texte).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        return None
+    d = d.astimezone(datetime.timezone.utc)
+    if d.year < 2026 or d > datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1):
+        return None
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ligne_valide(l):
+    """(uid, date, id, dossier, poste, duree_s) ou None."""
+    if not isinstance(l, dict):
+        return None
+    uid, ident, dossier = l.get("uid"), l.get("id"), l.get("dossier")
+    poste, duree = l.get("poste"), l.get("duree_s")
+    date = date_valide(l.get("date"))
+    if (not isinstance(uid, str) or not UID.fullmatch(uid) or date is None
+            or not isinstance(ident, str) or not ID.fullmatch(ident)
+            or not isinstance(dossier, str) or not DOSSIER.fullmatch(dossier)):
+        return None
+    if poste is not None and (not isinstance(poste, str) or not ID.fullmatch(poste)):
+        return None
+    if duree is not None and (isinstance(duree, bool) or not isinstance(duree, int)
+                              or not 0 <= duree <= 86400):
+        return None
+    return uid, date, ident, dossier, poste, duree
+
+
+def preparer(c):
+    c.execute(
+        "create table if not exists journal (date text not null, id text not null,"
+        " dossier text not null, verifie integer not null, recu_le text not null,"
+        " unique (date, id, dossier))"
+    )
+    colonnes = {r[1] for r in c.execute("pragma table_info(journal)")}
+    for nom, typ in (("uid", "text"), ("poste", "text"), ("duree_s", "integer")):
+        if nom not in colonnes:
+            c.execute(f"alter table journal add column {nom} {typ}")
+    c.execute("create unique index if not exists journal_uid on journal (uid) where uid is not null")
+
+
+def enregistrer(c, lignes, recu):
+    nouvelles = durees = 0
+    for uid, date, ident, dossier, poste, duree in lignes:
+        existe = c.execute("select duree_s from journal where uid = ?", (uid,)).fetchone()
+        if existe is not None:
+            if existe[0] is None and duree is not None:
+                c.execute("update journal set duree_s = ? where uid = ?", (duree, uid))
+                durees += 1
+            continue
+        cur = c.execute(
+            "insert or ignore into journal (date, id, dossier, verifie, recu_le, uid, poste, duree_s)"
+            " values (?, ?, ?, 1, ?, ?, ?, ?)",
+            (date, ident, dossier, recu, uid, poste, duree))
+        nouvelles += cur.rowcount
+    return nouvelles, durees
+
+
+def main():
+    try:
+        j = jeton()
+        recu = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        total_nouvelles = total_durees = total_invalides = 0
+        for _ in range(PAGES_MAX):
+            reponse = appel("journal/a-recuperer", j)
+            brutes = reponse.get("lignes") if isinstance(reponse, dict) else None
+            if not isinstance(brutes, list):
+                raise ValueError("réponse inattendue de journal/a-recuperer")
+            if not brutes:
+                break
+            bonnes = [b for b in map(ligne_valide, brutes) if b]
+            total_invalides += len(brutes) - len(bonnes)
+            with sqlite3.connect(BASE, timeout=30) as c:
+                preparer(c)
+                n, d = enregistrer(c, bonnes, recu)
+            total_nouvelles += n
+            total_durees += d
+            if not bonnes:
+                break
+            appel("journal/recu", j, {"uids": [b[0] for b in bonnes]})
+            if len(brutes) < 1000:
+                break
+    except Exception as e:  # noqa: BLE001 - toute erreur est signalée
+        notifier(f"Journal DSS-Technicien : récupération depuis DSS Gestion impossible ({e}).")
+        return 1
+    if total_invalides:
+        notifier(f"Journal DSS-Technicien : {total_invalides} ligne(s) invalide(s) laissée(s) dans DSS Gestion.")
+    print(f"Journal : {total_nouvelles} nouvelle(s) séance(s), {total_durees} durée(s) ajoutée(s).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

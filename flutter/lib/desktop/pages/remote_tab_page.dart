@@ -22,6 +22,7 @@ import 'package:bot_toast/bot_toast.dart';
 
 import '../../common/widgets/dialog.dart';
 import '../../models/platform_model.dart';
+import '../../common/widgets/dss_dossier.dart';
 
 class _MenuTheme {
   static const Color blueColor = MyTheme.button;
@@ -359,7 +360,12 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
     );
   }
 
+  // DSS (technicien) : fin de séance, pour la durée notée dans le journal.
+  void _dssFinTous() => unawaited(
+      dssFinSeances(tabController.state.value.tabs.map((t) => t.key).toList()));
+
   void onRemoveId(String id) async {
+    unawaited(dssFinSeances([id]));
     if (tabController.state.value.tabs.isEmpty) {
       // Keep calling until the window status is hidden.
       //
@@ -401,6 +407,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
       }
     }
     if (connLength <= 1) {
+      _dssFinTous();
       tabController.clear();
       return true;
     } else {
@@ -412,6 +419,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
         res = await closeConfirmDialog();
       }
       if (res) {
+        _dssFinTous();
         tabController.clear();
       }
       return res;
@@ -482,6 +490,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
     } else if (call.method == kWindowDisableGrabKeyboard) {
       // ???
     } else if (call.method == "onDestroy") {
+      _dssFinTous();
       tabController.clear();
     } else if (call.method == kWindowActionRebuild) {
       reloadCurrentWindow();

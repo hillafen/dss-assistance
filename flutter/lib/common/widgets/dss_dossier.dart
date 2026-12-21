@@ -10,6 +10,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
+import 'package:uuid/uuid.dart';
 
 const Color _kDssMarine = Color(0xFF000457);
 const String _kDssPrives = 'dss-prives';
@@ -56,21 +57,48 @@ Future<void> dssRetirerPrive(String id) async {
   }
 }
 
-/// Journal « date, ID, dossier » en attente d'envoi à serveur01 (réseau local).
+const String _kDssJournalFins = 'dss-journal-fins';
+const String _kDssJournalRefuses = 'dss-journal-refuses';
+const String _kDssAdresseJournal =
+    'https://gestion.dss-informatique.com/api/assistance/journal';
+// Au-delà, une séance sans fin connue (programme fermé brutalement) part sans durée.
+const Duration _kDssSeanceMax = Duration(hours: 26);
+
+/// Journal d'une séance sur dossier, en attente d'envoi à DSS Gestion : il part au
+/// début (sans durée), puis repart sous le même uid avec la durée à la fin.
 Future<void> _dssJournaliser(String id, String dossier, bool verifie) async {
-  List<dynamic> journal = [];
-  try {
-    final v = bind.mainGetLocalOption(key: _kDssJournal);
-    if (v.isNotEmpty) journal = jsonDecode(v) as List;
-  } catch (_) {}
+  final journal = _dssLireJournal();
   journal.add({
-    'date': DateTime.now().toUtc().toIso8601String(),
-    'id': id,
+    'uid': const Uuid().v4(),
+    'date': _dssDateGestion(DateTime.now()),
+    'id': id.split('@').first.replaceAll(' ', ''),
     'dossier': dossier,
-    'verifie': verifie,
+    'poste': (await bind.mainGetMyId()).trim(),
+    'duree_s': null,
+    'debut_envoye': false,
+    'fin_envoyee': false,
   });
   await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(journal));
   unawaited(dssEnvoyerJournal());
+}
+
+String _dssDateGestion(DateTime d) =>
+    '${d.toUtc().toIso8601String().split('.').first.replaceAll('Z', '')}Z';
+
+/// Fin d'une séance (onglet distant fermé) : notée pour calculer la durée.
+/// Appelé depuis la fenêtre distante ; l'envoi se fait depuis la fenêtre principale.
+Future<void> dssFinSeances(Iterable<String> peerIds) async {
+  if (!dssEstTechnicien() || peerIds.isEmpty) return;
+  Map<String, dynamic> fins = {};
+  try {
+    final v = bind.mainGetLocalOption(key: _kDssJournalFins);
+    if (v.isNotEmpty) fins = Map<String, dynamic>.from(jsonDecode(v) as Map);
+  } catch (_) {}
+  final maintenant = DateTime.now().toUtc().toIso8601String();
+  for (final p in peerIds) {
+    fins[p.split('@').first] = maintenant;
+  }
+  await bind.mainSetLocalOption(key: _kDssJournalFins, value: jsonEncode(fins));
 }
 
 List<dynamic> _dssLireJournal() {
@@ -81,68 +109,187 @@ List<dynamic> _dssLireJournal() {
   return [];
 }
 
-int dssJournalEnAttente() => _dssLireJournal().length;
+/// Anciennes lignes (envoi SSH, sans uid) : complétées pour DSS Gestion, sans durée.
+Future<List<dynamic>> _dssMigrerJournal(List<dynamic> journal) async {
+  final poste = (await bind.mainGetMyId()).trim();
+  for (final e in journal) {
+    if (e is Map && e['uid'] == null) {
+      e['uid'] = const Uuid().v4();
+      final d = DateTime.tryParse('${e['date']}');
+      if (d != null) e['date'] = _dssDateGestion(d);
+      e['poste'] = poste;
+      e['duree_s'] = null;
+      e['debut_envoye'] = false;
+      e['fin_envoyee'] = false;
+      e['sans_fin'] = true;
+    }
+  }
+  return journal;
+}
+
+/// Donne leur durée aux séances terminées : la fin notée pour un ID va à la séance
+/// la plus récente de cet ID commencée avant elle.
+Future<void> _dssAppliquerFins(List<dynamic> journal) async {
+  Map<String, dynamic> fins = {};
+  try {
+    final v = bind.mainGetLocalOption(key: _kDssJournalFins);
+    if (v.isNotEmpty) fins = Map<String, dynamic>.from(jsonDecode(v) as Map);
+  } catch (_) {}
+  if (fins.isEmpty) return;
+  final lignes = journal.whereType<Map>().toList()
+    ..sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
+  for (final id in fins.keys.toList()) {
+    final fin = DateTime.tryParse('${fins[id]}');
+    if (fin == null) {
+      fins.remove(id);
+      continue;
+    }
+    for (final e in lignes) {
+      if (e['id'] != id || e['duree_s'] != null || e['sans_fin'] == true) {
+        continue;
+      }
+      final debut = DateTime.tryParse('${e['date']}');
+      if (debut == null || !fin.isAfter(debut)) continue;
+      e['duree_s'] = fin.difference(debut).inSeconds.clamp(0, 86400);
+      fins.remove(id);
+      break;
+    }
+    // Fin sans séance en attente (séance « Privés » ou déjà partie) : oubliée.
+    fins.remove(id);
+  }
+  await bind.mainSetLocalOption(key: _kDssJournalFins, value: jsonEncode(fins));
+}
+
+int dssJournalEnAttente() => _dssLireJournal()
+    .whereType<Map>()
+    .where((e) => e['debut_envoye'] != true)
+    .length;
+
+/// Séances refusées par DSS Gestion ces 30 derniers jours.
+int dssJournalRefuses() {
+  try {
+    final v = bind.mainGetLocalOption(key: _kDssJournalRefuses);
+    if (v.isEmpty) return 0;
+    final limite = DateTime.now().toUtc().subtract(const Duration(days: 30));
+    return (jsonDecode(v) as List)
+        .whereType<Map>()
+        .where((e) => DateTime.tryParse('${e['date']}')?.isAfter(limite) ?? false)
+        .length;
+  } catch (_) {}
+  return 0;
+}
 
 bool _dssEnvoiEnCours = false;
 Timer? _dssEnvoiMinuteur;
 
-/// Envoi du journal à serveur01 par SSH, avec la clé dédiée ~/.ssh/dss-journal
-/// (compte « dssjournal », qui ne peut que déposer le journal). Sans clé, ou hors
-/// du réseau local, rien ne part et le journal attend le prochain essai.
+/// Envoi du journal à DSS Gestion (HTTPS, jeton technicien dsst_). Sans jeton ou
+/// sans réseau, rien ne part et le journal attend le prochain essai.
 Future<void> dssEnvoyerJournal() async {
   if (!dssEstTechnicien() || _dssEnvoiEnCours) return;
-  if (!(Platform.isLinux || Platform.isWindows || Platform.isMacOS)) return;
-  final lot = _dssLireJournal();
-  if (lot.isEmpty) return;
-  final maison =
-      Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ?? '';
-  final sep = Platform.pathSeparator;
-  final cle = '$maison$sep.ssh${sep}dss-journal';
-  if (maison.isEmpty || !File(cle).existsSync()) return;
-  var hote = bind.mainGetLocalOption(key: 'dss-journal-serveur').trim();
-  if (hote.isEmpty) hote = 'serveur01';
-  if (!RegExp(r'^[A-Za-z0-9.-]{1,64}$').hasMatch(hote)) return;
+  final jeton = bind.mainGetLocalOption(key: _kDssJeton).trim();
+  if (jeton.isEmpty) return;
   _dssEnvoiEnCours = true;
   try {
-    final p = await Process.start('ssh', [
-      '-i', cle,
-      '-o', 'IdentitiesOnly=yes',
-      '-o', 'BatchMode=yes',
-      '-o', 'ConnectTimeout=5',
-      '-o', 'StrictHostKeyChecking=accept-new',
-      '-T',
-      'dssjournal@$hote',
-    ]);
-    unawaited(p.stderr.drain<void>());
-    final sortie = p.stdout.transform(utf8.decoder).join();
-    p.stdin.add(utf8.encode(jsonEncode(lot)));
-    await p.stdin.close();
-    final code = await p.exitCode.timeout(const Duration(seconds: 30),
-        onTimeout: () {
-      p.kill();
-      return -1;
-    });
-    final texte = await sortie.timeout(const Duration(seconds: 5),
-        onTimeout: () => '');
-    if (code != 0 || !texte.trim().startsWith('OK ')) return;
-    // Retirer seulement ce qui vient d'être reçu : un appel noté pendant l'envoi reste.
-    final envoyes = lot.map((e) => jsonEncode(e)).toSet();
-    final reste =
-        _dssLireJournal().where((e) => !envoyes.contains(jsonEncode(e))).toList();
+    final journal = await _dssMigrerJournal(_dssLireJournal());
+    await _dssAppliquerFins(journal);
+    await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(journal));
+    final maintenant = DateTime.now().toUtc();
+    final lot = <Map<String, dynamic>>[];
+    for (final e in journal.whereType<Map>()) {
+      final aEnvoyer = e['debut_envoye'] != true ||
+          (e['duree_s'] != null && e['fin_envoyee'] != true);
+      if (aEnvoyer && lot.length < 200) {
+        lot.add({
+          'uid': e['uid'],
+          'date': e['date'],
+          'id': e['id'],
+          'dossier': e['dossier'],
+          if ('${e['poste'] ?? ''}'.isNotEmpty) 'poste': e['poste'],
+          'duree_s': e['duree_s'],
+        });
+      }
+    }
+    final refuses = <Map<String, dynamic>>[];
+    if (lot.isNotEmpty) {
+      final r = await http.post(Uri.parse(_kDssAdresseJournal),
+          headers: {
+            'Authorization': 'Bearer $jeton',
+            'X-DSS-Jeton': jeton,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'lignes': lot}));
+      if (r.statusCode != 200) return;
+      final rep = jsonDecode(r.body);
+      final acceptes = <String>{};
+      final motifs = <String, String>{};
+      if (rep is Map) {
+        for (final a in (rep['acceptes'] as List? ?? const [])) {
+          acceptes.add(a is Map ? '${a['uid']}' : '$a');
+        }
+        for (final x in (rep['refuses'] as List? ?? const [])) {
+          if (x is Map) motifs['${x['uid']}'] = '${x['motif'] ?? ''}';
+        }
+      }
+      for (final e in journal.whereType<Map>()) {
+        final uid = '${e['uid']}';
+        if (acceptes.contains(uid)) {
+          final avecDuree = e['duree_s'] != null;
+          if (e['debut_envoye'] == true || avecDuree) e['fin_envoyee'] = avecDuree;
+          e['debut_envoye'] = true;
+        } else if (motifs.containsKey(uid)) {
+          refuses.add({
+            'date': e['date'],
+            'id': e['id'],
+            'dossier': e['dossier'],
+            'motif': motifs[uid],
+          });
+          e['retirer'] = true;
+        }
+      }
+    }
+    // Relire juste avant d'écrire : une séance notée pendant l'envoi reste.
+    final parUid = {
+      for (final e in journal.whereType<Map>()) '${e['uid']}': e
+    };
+    final actuel = await _dssMigrerJournal(_dssLireJournal());
+    final reste = <dynamic>[];
+    for (final e in actuel.whereType<Map>()) {
+      final m = parUid['${e['uid']}'] ?? e;
+      if (m['retirer'] == true || m['fin_envoyee'] == true) continue;
+      final debut = DateTime.tryParse('${m['date']}');
+      final sansFin = m['sans_fin'] == true ||
+          (debut != null && maintenant.difference(debut) > _kDssSeanceMax);
+      if (m['debut_envoye'] == true && m['duree_s'] == null && sansFin) {
+        continue;
+      }
+      reste.add(m);
+    }
     await bind.mainSetLocalOption(key: _kDssJournal, value: jsonEncode(reste));
+    if (refuses.isNotEmpty) {
+      List<dynamic> anciens = [];
+      try {
+        final v = bind.mainGetLocalOption(key: _kDssJournalRefuses);
+        if (v.isNotEmpty) anciens = jsonDecode(v) as List;
+      } catch (_) {}
+      final tous = [...anciens, ...refuses];
+      await bind.mainSetLocalOption(
+          key: _kDssJournalRefuses,
+          value: jsonEncode(
+              tous.length > 50 ? tous.sublist(tous.length - 50) : tous));
+    }
   } catch (_) {
-    // ssh absent ou serveur injoignable : nouvel essai plus tard.
+    // Réseau ou réponse inattendue : nouvel essai plus tard.
   } finally {
     _dssEnvoiEnCours = false;
   }
 }
 
-/// Au démarrage de la version technicien, puis toutes les 15 minutes.
+/// Au démarrage de la version technicien, puis toutes les 5 minutes.
 void dssDemarrerEnvoiJournal() {
   if (!dssEstTechnicien() || _dssEnvoiMinuteur != null) return;
   unawaited(dssEnvoyerJournal());
   _dssEnvoiMinuteur = Timer.periodic(
-      const Duration(minutes: 15), (_) => unawaited(dssEnvoyerJournal()));
+      const Duration(minutes: 5), (_) => unawaited(dssEnvoyerJournal()));
 }
 
 const String _kDssAdressePoste =
@@ -469,6 +616,11 @@ class _DssJetonGestionState extends State<DssJetonGestion> {
                     .replaceAll('{n}', '${dssJournalEnAttente()}'),
             style: const TextStyle(fontSize: 12),
           ),
+          if (dssJournalRefuses() > 0)
+            Text(
+                _t('journal-refuses')
+                    .replaceAll('{n}', '${dssJournalRefuses()}'),
+                style: const TextStyle(fontSize: 12, color: Colors.orange)),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(

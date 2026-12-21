@@ -61,6 +61,18 @@ def gestion(chemin, j):
         return json.loads(r.read(5_000_001))
 
 
+def signaler_effaces(ids, j):
+    """Dit à DSS Gestion quels ordinateurs sont effacés : il retire leurs liens aux dossiers."""
+    req = urllib.request.Request(
+        GESTION + "ordinateurs/effaces", method="POST",
+        data=json.dumps({"ids": sorted(ids)}).encode(),
+        headers={"Authorization": f"Bearer {j}", "Accept": "application/json",
+                 "Content-Type": "application/json", "User-Agent": "dss-server-01"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        if r.status != 200:
+            raise ValueError(f"ordinateurs/effaces : HTTP {r.status}")
+
+
 def il_y_a_3_ans(aujourdhui):
     try:
         return aujourdhui.replace(year=aujourdhui.year - 3)
@@ -183,6 +195,12 @@ def main():
         if nom.startswith("avant-purge-") and \
                 (datetime.datetime.now().timestamp() - os.path.getmtime(chemin)) > 7 * 86400:
             os.remove(chemin)
+    if a_effacer:
+        try:
+            signaler_effaces(a_effacer, j)
+        except Exception as e:  # noqa: BLE001 - la purge est faite, seul le signalement manque
+            notifier(f"Purge du registre : DSS Gestion n'a pas pu être prévenu des ordinateurs effacés ({e}). "
+                     f"ID : {', '.join(sorted(a_effacer))}")
     notifier(f"Purge du registre : {len(a_effacer)} ordinateur(s) effacé(s) "
              f"({len(effaces_registre)} du registre RustDesk), {len(dossiers_effaces)} dossier(s) retiré(s) du journal.")
     return 0

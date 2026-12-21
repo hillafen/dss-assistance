@@ -1,0 +1,16 @@
+[Unit]
+Description=DSS - récupération du journal DSS-Technicien depuis DSS Gestion
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/dss-journal-gestion
+LoadCredential=dssa:/etc/dss/gestion-dssa
+ReadWritePaths=/var/lib/dss-journal
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=600

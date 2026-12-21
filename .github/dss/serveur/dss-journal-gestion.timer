@@ -1,0 +1,9 @@
+[Unit]
+Description=DSS - journal DSS-Technicien récupéré dans DSS Gestion chaque nuit à 2 h 30 (avant la purge)
+
+[Timer]
+OnCalendar=*-*-* 02:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

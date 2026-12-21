@@ -844,14 +844,19 @@ fn aide(libelle: &str) -> Option<(&'static str, &'static str, &'static str)> {
             "DSS Gestion refuses this PC: the technician list is full.",
         ),
         "journal-a-jour" => (
-            "Journal des appels : tout est envoyé au serveur.",
-            "Anrufprotokoll: alles an den Server gesendet.",
-            "Call log: everything has been sent to the server.",
+            "Journal des appels : tout est envoyé à DSS Gestion.",
+            "Anrufprotokoll: alles an DSS Gestion gesendet.",
+            "Call log: everything has been sent to DSS Gestion.",
         ),
         "journal-attente" => (
-            "Journal des appels : {n} en attente d'envoi au serveur (réseau local, clé ~/.ssh/dss-journal).",
-            "Anrufprotokoll: {n} warten auf Übertragung an den Server (lokales Netz, Schlüssel ~/.ssh/dss-journal).",
-            "Call log: {n} waiting to be sent to the server (local network, key ~/.ssh/dss-journal).",
+            "Journal des appels : {n} en attente d'envoi à DSS Gestion (jeton technicien et Internet nécessaires).",
+            "Anrufprotokoll: {n} warten auf Übertragung an DSS Gestion (Techniker-Token und Internet nötig).",
+            "Call log: {n} waiting to be sent to DSS Gestion (technician token and Internet needed).",
+        ),
+        "journal-refuses" => (
+            "{n} séance(s) refusée(s) par DSS Gestion (dossier inconnu ou archivé) : à noter à la main dans le dossier.",
+            "{n} Sitzung(en) von DSS Gestion abgelehnt (Auftrag unbekannt oder archiviert): bitte von Hand im Auftrag eintragen.",
+            "{n} session(s) refused by DSS Gestion (unknown or archived job): note them by hand in the job.",
         ),
         "dossier-continuer-sans" => (
             "Continuer sans dossier",
