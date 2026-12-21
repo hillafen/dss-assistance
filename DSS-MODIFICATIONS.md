@@ -39,3 +39,4 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 21/12/2026 | Contrat 1.1 (journal des interventions, sauvegardes) : version de contrat 2, nouvelle acceptation demandée | `res/dss/contrat-*.txt`, `src/dss.rs` |
 | 21/12/2026 | Version 1.0.3 | `res/dss/version.txt` |
 | 21/12/2026 | Liste blanche d'ID gérée par DSS Gestion : DSS-Assistance relit au démarrage et chaque jour la liste des PC technicien validés, l'impose dans « id-whitelist » et la garde sur le disque ; une liste vide ou invalide (joker, plus de 20 ID) est ignorée. DSS-Technicien s'inscrit dans Gestion avec son jeton dsst_ et affiche son état | `src/dss_liste_blanche.rs`, `src/dss.rs`, `src/lib.rs`, `src/server.rs`, `flutter/lib/common/widgets/dss_dossier.dart`, `flutter/lib/desktop/pages/desktop_home_page.dart` |
+| 21/12/2026 | Version 1.0.4 | `res/dss/version.txt` |
