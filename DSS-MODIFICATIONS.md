@@ -32,3 +32,5 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 21/12/2026 | Client : réglages modifiables par le technicien pendant une séance (la page Paramètres n'est plus verrouillée), valeurs imposées inchangées | `src/dss.rs` |
 | 21/12/2026 | « Muet » coupe le son du PC mais plus l'appel vocal (des deux côtés) | `src/server/connection.rs`, `src/client/io_loop.rs` |
 | 21/12/2026 | Sonnerie Windows (« Notification.Looping.Call », 30 s au plus) chez la personne aidée quand un appel vocal arrive, arrêtée à la réponse | `src/dss_sonnerie.rs`, `src/ui_cm_interface.rs`, `src/lib.rs`, `Cargo.toml` |
+| 21/12/2026 | Installation MSI : le programme démarre au clic sur « Terminer » au lieu de cacher la dernière page (mises à jour silencieuses inchangées) | `res/msi/Package/Components/RustDesk.wxs`, `res/msi/Package/UI/MyInstallDlg.wxs` |
+| 21/12/2026 | Appel vocal : bouton Accepter rouge vif dans DSS-Technicien, vert DSS chez le client | `flutter/lib/desktop/pages/server_page.dart` |

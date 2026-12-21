@@ -56,6 +56,8 @@ Patch dialog sequence:
             <DialogRef Id="UserExit" />
             <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
 
+            <!-- DSS : le programme démarre après le clic sur « Terminer », pas avant (jamais après une désinstallation). -->
+            <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp" Order="998" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
             <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
 
             <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" Condition="NOT Installed" />
