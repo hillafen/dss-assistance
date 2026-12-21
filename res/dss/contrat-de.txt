@@ -1,4 +1,4 @@
-Version 1.0 vom 19. Dezember 2026
+Version 1.1 vom 21. Dezember 2026
 
 Bitte lesen Sie dieses Dokument vollständig. Es beschreibt die Lizenz der Software DSS-Assistance und die Bedingungen des Fernwartungsdienstes von DSS-Informatique.
 
@@ -23,7 +23,9 @@ Je nach den auf Ihrem Computer eingestellten Berechtigungen kann der Techniker I
 6. Personenbezogene Daten
 Verantwortlicher ist DSS-Informatique (Sébastien Dos Santos, EI). Die Software tauscht Daten mit dem Server von DSS-Informatique aus, der in dessen Räumen in Frankreich steht. Dieser Server speichert:
 - das Verzeichnis der Computer (ID, technische Kennung, öffentlicher Schlüssel, IP-Adresse, Anmeldedatum) bis 3 Jahre nach dem letzten Einsatz, danach wird es automatisch gelöscht;
+- das Protokoll der Fernwartungseinsätze (Datum, ID des Computers, Auftragsnummer, ohne jeglichen Inhalt der Sitzungen), das zusammen mit dem Computer 3 Jahre nach dem letzten Einsatz gelöscht wird;
 - die Verbindungsprotokolle (IP-Adressen, Datum und Uhrzeit) höchstens 6 Monate.
+Diese Daten werden jede Nacht gesichert: eine Kopie vor Ort, 7 Tage aufbewahrt, und eine verschlüsselte Kopie beim Hosting-Anbieter o2switch in Frankreich, höchstens 12 Monate aufbewahrt.
 Ausnahme: Ist ein Rechtsstreit anhängig, werden die zugehörigen Daten mit eingeschränktem Zugriff archiviert, bis er endgültig beigelegt oder verjährt ist. Rechnungen und Auftragsscheine werden gemäß dem französischen Handelsgesetzbuch 10 Jahre lang aufbewahrt, außerhalb dieses Servers.
 Bild und Inhalt der Sitzungen sind Ende-zu-Ende-verschlüsselt: Der Server kann sie weder lesen noch speichert er sie. Diese Daten dienen der von Ihnen gewünschten Fernwartung (Vertragserfüllung) und der Sicherheit des Dienstes (berechtigtes Interesse). Nur DSS-Informatique hat Zugriff darauf: Sie werden weder verkauft noch an Dritte weitergegeben oder außerhalb der Europäischen Union übermittelt. Um zu prüfen, ob eine neue Version verfügbar ist, kontaktiert die Software beim Öffnen und danach einmal täglich sowie beim Herunterladen eines Updates GitHub (Microsoft, USA, zertifiziert nach dem Data Privacy Framework): GitHub erhält dabei die IP-Adresse des Computers und technische Verbindungsdaten, keine weiteren Daten. Sie haben ein Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit; schreiben Sie an contact@dss-informatique.fr. Sie können sich auch bei einer Datenschutzaufsichtsbehörde beschweren (in Frankreich: CNIL, www.cnil.fr). Die Annahme dieses Dokuments ist keine allgemeine Einwilligung in die Verarbeitung Ihrer Daten. Details (auf Französisch): https://dss-informatique.fr/politique-de-confidentialite/.
 

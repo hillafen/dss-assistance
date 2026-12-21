@@ -1,4 +1,4 @@
-Version 1.0 du 19 décembre 2026
+Version 1.1 du 21 décembre 2026
 
 Merci de lire ce document en entier. Il présente la licence du logiciel DSS-Assistance et les conditions du service d’assistance à distance de DSS-Informatique.
 
@@ -22,8 +22,10 @@ Selon les autorisations réglées sur votre ordinateur, le technicien peut voir 
 
 6. Données personnelles
 Le responsable du traitement est DSS-Informatique (Sébastien Dos Santos, EI). Pour fonctionner, le logiciel échange avec le serveur de DSS-Informatique, installé dans ses locaux en France. Ce serveur conserve :
-- le registre des ordinateurs (ID, identifiant technique, clé publique de chiffrement, adresse IP, date d’inscription), 3 ans après la dernière intervention, puis supprimé automatiquement ;
+- le registre des ordinateurs (ID, identifiant technique, clé publique, adresse IP, date d’inscription), 3 ans après la dernière intervention, puis supprimé automatiquement ;
+- le journal des interventions à distance (date, ID de l’ordinateur, numéro de dossier, sans rien du contenu des séances), effacé avec l’ordinateur, 3 ans après la dernière intervention ;
 - les journaux de connexion (adresses IP, dates et heures), 6 mois au plus.
+Ces données sont sauvegardées chaque nuit : une copie sur place, gardée 7 jours, et une copie chiffrée chez l’hébergeur o2switch, en France, gardée 12 mois au plus.
 Par exception, si un litige est en cours, les données qui s’y rapportent sont conservées en archive, à accès restreint, jusqu’à sa résolution définitive ou la fin du délai de prescription. Les factures et bons d’intervention sont conservés 10 ans, comme l’exige le Code de commerce, en dehors de ce serveur.
 L’image et le contenu des sessions sont chiffrés de bout en bout : le serveur ne peut pas les lire et ne les conserve pas. Ces données servent à fournir l’assistance que vous demandez (exécution du contrat) et à sécuriser le service (intérêt légitime). Seul DSS-Informatique y a accès : elles ne sont ni vendues, ni transmises à des tiers, ni transférées hors de l’Union européenne. Pour vérifier s’il existe une nouvelle version du logiciel, celui-ci contacte GitHub (Microsoft, États-Unis, adhérent au Data Privacy Framework) à l’ouverture puis une fois par jour, ainsi que lors du téléchargement d’une mise à jour : GitHub reçoit alors l’adresse IP de l’ordinateur et des informations techniques de connexion, aucune autre donnée. Vous disposez des droits d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité : écrivez à contact@dss-informatique.fr. Vous pouvez aussi saisir la CNIL (www.cnil.fr). Accepter ce document ne vaut pas consentement général au traitement de vos données. Détails : https://dss-informatique.fr/politique-de-confidentialite/.
 

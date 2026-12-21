@@ -18,6 +18,7 @@ import '../../models/platform_model.dart';
 import '../../common/shared_state.dart';
 import '../../utils/image.dart';
 import '../widgets/remote_toolbar.dart';
+import '../widgets/dss_camera.dart';
 import '../widgets/kb_layout_type_chooser.dart';
 import '../widgets/tabbar_widget.dart';
 
@@ -458,13 +459,14 @@ class _ViewCameraPageState extends State<ViewCameraPage>
               ? Container(color: Colors.transparent)
               : Obx(() {
                   _ffi.textureModel.updateCurrentDisplay(peerDisplay.value);
-                  return ImagePaint(
+                  // DSS : image retournée et/ou en miroir si demandé.
+                  return DssOrientationCamera.de(_ffi).appliquer(ImagePaint(
                     id: widget.id,
                     cursorOverImage: _cursorOverImage,
                     listenerBuilder: (child) => _buildRawTouchAndPointerRegion(
                         child, enterView, leaveView),
                     ffi: _ffi,
-                  );
+                  ));
                 }),
         );
       }))

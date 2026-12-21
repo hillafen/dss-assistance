@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
+import 'package:flutter_hbb/desktop/widgets/dss_camera.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
@@ -844,6 +845,10 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         state: widget.state,
         setFullscreen: _setFullscreen,
       ));
+    }
+    // DSS : retourner l'image de la caméra (certaines webcams l'envoient à l'envers).
+    if (widget.ffi.connType == ConnType.viewCamera) {
+      toolbarItems.add(_DssCameraMenu(ffi: widget.ffi));
     }
     // Do not show keyboard for camera connection type.
     if (widget.ffi.connType == ConnType.defaultConn &&
@@ -2819,6 +2824,38 @@ class _KeyboardMenu extends StatelessWidget {
           onPressed: () => ffi.inputModel.onMobilePower(),
           ffi: ffi),
     ];
+  }
+}
+
+class _DssCameraMenu extends StatelessWidget {
+  final FFI ffi;
+  const _DssCameraMenu({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final o = DssOrientationCamera.de(ffi);
+    return _IconSubmenuButton(
+      tooltip: 'Retourner l\'image',
+      icon: const Icon(Icons.flip_camera_android,
+          color: Colors.white, size: 18),
+      color: _ToolbarTheme.blueColor,
+      hoverColor: _ToolbarTheme.hoverBlueColor,
+      ffi: ffi,
+      menuChildrenGetter: (_) => [
+        Obx(() => CkbMenuButton(
+              value: o.retourner.value,
+              onChanged: (v) => o.changerRetourner(ffi, v == true),
+              child: const Text('Retourner haut / bas'),
+              ffi: ffi,
+            )),
+        Obx(() => CkbMenuButton(
+              value: o.miroir.value,
+              onChanged: (v) => o.changerMiroir(ffi, v == true),
+              child: const Text('Miroir gauche / droite'),
+              ffi: ffi,
+            )),
+      ],
+    );
   }
 }
 

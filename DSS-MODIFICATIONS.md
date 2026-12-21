@@ -35,3 +35,6 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 21/12/2026 | Installation MSI : le programme démarre au clic sur « Terminer » au lieu de cacher la dernière page (mises à jour silencieuses inchangées) | `res/msi/Package/Components/RustDesk.wxs`, `res/msi/Package/UI/MyInstallDlg.wxs` |
 | 21/12/2026 | Appel vocal : bouton Accepter rouge vif dans DSS-Technicien, vert DSS chez le client | `flutter/lib/desktop/pages/server_page.dart` |
 | 21/12/2026 | Après une mise à jour, la fenêtre relancée passe au premier plan | `flutter/lib/desktop/widgets/dss_maj.dart`, `flutter/lib/desktop/pages/desktop_home_page.dart` |
+| 21/12/2026 | Caméra distante : bouton « Retourner l'image » (haut/bas, miroir) dans la barre d'outils, gardé par ordinateur | `flutter/lib/desktop/widgets/dss_camera.dart`, `flutter/lib/desktop/widgets/remote_toolbar.dart`, `flutter/lib/desktop/pages/view_camera_page.dart` |
+| 21/12/2026 | Contrat 1.1 (journal des interventions, sauvegardes) : version de contrat 2, nouvelle acceptation demandée | `res/dss/contrat-*.txt`, `src/dss.rs` |
+| 21/12/2026 | Version 1.0.3 | `res/dss/version.txt` |
