@@ -799,6 +799,11 @@ message SwitchSidesRequest {
   bytes uuid = 1;
 }
 
+// DSS : le client ouvre une fenêtre caméra vers le technicien avec ce ticket.
+message DssCameraRequest {
+  bytes uuid = 1;
+}
+
 message SwitchSidesResponse {
   bytes uuid = 1;
   LoginRequest lr = 2;
@@ -872,6 +877,8 @@ message Misc {
     // is rebuilt, and held again, the next time it is shown, before any connection names it
     // by id again, so the shape just selected is always there to give.
     uint64 request_cursor_data = 39;
+    // DSS : « Montrer ma caméra », ticket à usage unique envoyé par le technicien.
+    DssCameraRequest dss_camera_request = 1001;
   }
 }
 

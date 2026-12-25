@@ -2378,7 +2378,9 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newViewCamera(id!,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              switchUuid: switchUuid,
+              forceRelay: forceRelay);
         });
         break;
       case UriLinkType.portForward:

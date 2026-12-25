@@ -3069,6 +3069,12 @@ pub fn session_get_common(
             s.is_screenshot_supported().to_string()
         } else if key == "login_method" {
             s.lc.read().unwrap().get_login_method().to_owned()
+        } else if key == "dss-montrer-camera" {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            let r = crate::dss_camera::envoyer_demande(&*s);
+            #[cfg(any(target_os = "android", target_os = "ios"))]
+            let r = String::new();
+            r
         } else {
             "".to_owned()
         };

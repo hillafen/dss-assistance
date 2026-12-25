@@ -3315,6 +3315,9 @@ impl Connection<'_> {
             #[cfg(feature = "flutter")]
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(lr) = _s.lr.clone().take() {
+                if crate::dss_camera::consommer_ticket(&lr.my_id, &_s.uuid) {
+                    return self.dss_accepter_camera(lr).await;
+                }
                 SWITCH_SIDES_UUID
                     .lock()
                     .unwrap()
@@ -4190,6 +4193,11 @@ impl Connection<'_> {
                             self.on_close("switch sides", false).await;
                             return false;
                         }
+                    }
+                    #[cfg(feature = "flutter")]
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    Some(misc::Union::DssCameraRequest(r)) => {
+                        crate::dss_camera::sur_demande(&self.lr.my_id, &r.uuid);
                     }
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     Some(misc::Union::ChangeResolution(r)) => {
@@ -7495,6 +7503,35 @@ fn wildcard_match(pattern: &str, text: &str) -> bool {
         pi += 1;
     }
     pi == p.len()
+}
+
+// DSS : connexion caméra ouverte par le client avec le ticket de « Montrer ma caméra »
+// (voir src/dss_camera.rs). Seul le type caméra est accepté.
+#[cfg(feature = "flutter")]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+impl Connection<'_> {
+    async fn dss_accepter_camera(&mut self, lr: LoginRequest) -> bool {
+        if !matches!(lr.union, Some(login_request::Union::ViewCamera(_))) {
+            log::warn!("DSS : ticket caméra présenté pour une autre connexion, refusé");
+            self.send_login_error_before_close("Connection not allowed")
+                .await;
+            return false;
+        }
+        self.reset_session_scope_for_login();
+        self.handle_login_request_without_validation(&lr).await;
+        if !self.check_id_whitelist().await {
+            return false;
+        }
+        self.view_camera = true;
+        self.trusted_device = None;
+        self.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::SwitchSides);
+        if !self.send_logon_response_and_keep_alive().await {
+            return false;
+        }
+        self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
+        self.try_start_cm_ipc();
+        true
+    }
 }
 
 // A space around an entry ("10.0.0.1, 10.0.0.2") is ignored: `IpCidr` rejects " 10.0.0.2", so

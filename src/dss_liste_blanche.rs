@@ -2,7 +2,7 @@
 //!
 //! DSS-Assistance n'accepte que les connexions venant des ID de la liste. La liste est
 //! tenue dans DSS Gestion (un PC technicien s'y inscrit, Sébastien le valide). Le
-//! processus serveur la relit au démarrage puis une fois par jour, et l'impose dans le
+//! processus serveur la relit au démarrage puis toutes les heures, et l'impose dans le
 //! réglage « id-whitelist ». Une liste vide ou invalide est ignorée : une liste vide
 //! laisserait passer tout le monde. La dernière liste valide est gardée sur le disque.
 
@@ -14,8 +14,9 @@ const FICHIER: &str = "dss-liste-blanche.json";
 const OPTION: &str = "id-whitelist";
 const MAX_IDS: usize = 20;
 const MAX_OCTETS: u64 = 16 * 1024;
-const DELAI_OK: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
-const DELAI_ERREUR: std::time::Duration = std::time::Duration::from_secs(3600);
+// Une fois par heure : un nouveau PC technicien validé dans Gestion est accepté vite.
+const DELAI_OK: std::time::Duration = std::time::Duration::from_secs(3600);
+const DELAI_ERREUR: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
 /// Liste de départ, inscrite dans le programme : utilisée tant qu'aucune liste n'a été
 /// reçue de DSS Gestion. Vide = pas de filtrage (comportement des versions précédentes).

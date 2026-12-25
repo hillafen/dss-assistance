@@ -4595,7 +4595,8 @@ pub fn handle_login_error(
 #[cfg(feature = "flutter")]
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn is_switch_sides_back(conn_type: ConnType, interface: &impl Interface) -> bool {
-    if conn_type != ConnType::DEFAULT_CONN {
+    // DSS : la fenêtre caméra de « Montrer ma caméra » utilise aussi un ticket vérifié.
+    if conn_type != ConnType::DEFAULT_CONN && conn_type != ConnType::VIEW_CAMERA {
         return false;
     }
     let (id, uuid) = {

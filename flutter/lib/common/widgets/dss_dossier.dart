@@ -295,7 +295,9 @@ void dssDemarrerEnvoiJournal() {
 const String _kDssAdressePoste =
     'https://gestion.dss-informatique.com/api/assistance/technicien/poste';
 const String _kDssEtatPoste = 'dss-etat-poste';
+const String _kDssPosteId = 'dss-poste-id';
 Timer? _dssPosteMinuteur;
+Timer? _dssPosteIdMinuteur;
 
 /// Inscription de ce PC dans la liste des techniciens de DSS Gestion (liste
 /// blanche des clients). Garde le dernier état connu : actif, attente, retire, plein.
@@ -320,6 +322,7 @@ Future<void> dssEnregistrerPoste() async {
         r.statusCode];
     if (etat != null) {
       await bind.mainSetLocalOption(key: _kDssEtatPoste, value: etat);
+      await bind.mainSetLocalOption(key: _kDssPosteId, value: id);
     }
   } catch (_) {}
 }
@@ -332,6 +335,14 @@ void dssDemarrerEnregistrementPoste() {
   unawaited(dssEnregistrerPoste());
   _dssPosteMinuteur = Timer.periodic(
       const Duration(hours: 24), (_) => unawaited(dssEnregistrerPoste()));
+  // Nouvel ID (changé à la main ou au premier démarrage de la 1.0.6) :
+  // nouvelle inscription dans DSS Gestion sans attendre le lendemain.
+  _dssPosteIdMinuteur = Timer.periodic(const Duration(minutes: 1), (_) async {
+    final id = (await bind.mainGetMyId()).trim();
+    if (id.isNotEmpty && id != bind.mainGetLocalOption(key: _kDssPosteId)) {
+      unawaited(dssEnregistrerPoste());
+    }
+  });
 }
 
 /// Existence du dossier dans DSS Gestion : true, false, ou null si la

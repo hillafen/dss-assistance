@@ -1607,6 +1607,11 @@ pub async fn change_id_shared_(id: String, old_id: String) -> &'static str {
     }
     join_all(futs).await;
     let err = *err.lock().unwrap();
+    // Serveur gratuit : pas de renommage, le service prend directement le nouvel ID.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if err == "server_not_support" {
+        return crate::dss_id::changer_par_le_service(&id).await;
+    }
     if err.is_empty() {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         crate::ipc::set_config_async("id", id.to_owned()).await.ok();

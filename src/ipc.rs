@@ -1046,6 +1046,10 @@ async fn handle(data: Data, stream: &mut Connection) {
                     value = crate::audio_service::get_voice_call_input_device();
                 } else if name == "unlock-pin" {
                     value = Some(Config::get_unlock_pin());
+                } else if name == "dss-etat-changement-id" {
+                    value = Some(crate::dss_id::etat());
+                } else if let Some(id) = name.strip_prefix(crate::dss_camera::PREFIXE_TICKET) {
+                    value = crate::dss_camera::creer_ticket(id);
                 } else {
                     value = None;
                 }
@@ -1108,6 +1112,8 @@ async fn handle(data: Data, stream: &mut Connection) {
                     crate::audio_service::set_voice_call_input_device(Some(value), true);
                 } else if name == "unlock-pin" {
                     Config::set_unlock_pin(&value);
+                } else if name == "dss-changer-id" {
+                    updated = crate::dss_id::demarrer_changement(&value);
                 } else {
                     return;
                 }
@@ -1864,6 +1870,11 @@ async fn get_config_async(name: &str, ms_timeout: u64) -> ResultType<Option<Stri
         }
     }
     return Ok(None);
+}
+
+/// Lecture d'une valeur du service, pour src/dss_id.rs.
+pub async fn get_config_dss(name: &str) -> ResultType<Option<String>> {
+    get_config_async(name, 1_000).await
 }
 
 pub async fn set_config_async(name: &str, value: String) -> ResultType<()> {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/desktop/widgets/dss_camera.dart';
+import 'package:flutter_hbb/common/widgets/dss_dossier.dart' show dssEstTechnicien;
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
@@ -859,6 +860,12 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
     if (!isWeb) {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
+    }
+    // DSS : le technicien montre sa webcam au client.
+    if (!isWeb &&
+        dssEstTechnicien() &&
+        widget.ffi.connType == ConnType.defaultConn) {
+      toolbarItems.add(_DssMontrerCamera(ffi: widget.ffi));
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
@@ -2855,6 +2862,28 @@ class _DssCameraMenu extends StatelessWidget {
               ffi: ffi,
             )),
       ],
+    );
+  }
+}
+
+class _DssMontrerCamera extends StatelessWidget {
+  final FFI ffi;
+  const _DssMontrerCamera({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return _IconMenuButton(
+      tooltip: 'Montrer ma caméra',
+      icon: const Icon(Icons.videocam, color: Colors.white, size: 20),
+      color: _ToolbarTheme.blueColor,
+      hoverColor: _ToolbarTheme.hoverBlueColor,
+      onPressed: () async {
+        final r = await bind.sessionGetCommon(
+            sessionId: ffi.sessionId, key: 'dss-montrer-camera', param: '');
+        showToast(r == 'ok'
+            ? 'Caméra proposée : elle s\'affiche chez le client (DSS-Assistance 1.0.6 ou plus récent).'
+            : 'Impossible : le service DSS-Technicien ne répond pas.');
+      },
     );
   }
 }
