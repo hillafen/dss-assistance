@@ -160,6 +160,30 @@ Future<void> _dssAppliquerFins(List<dynamic> journal) async {
   await bind.mainSetLocalOption(key: _kDssJournalFins, value: jsonEncode(fins));
 }
 
+/// Vrai si une séance sur dossier avec ce PC a commencé et n'est pas terminée
+/// (onglet distant encore ouvert), depuis moins de 26 h.
+bool dssSeanceEnCours(String id) {
+  final cle = id.split('@').first.replaceAll(' ', '');
+  DateTime? fin;
+  try {
+    final v = bind.mainGetLocalOption(key: _kDssJournalFins);
+    if (v.isNotEmpty) {
+      fin = DateTime.tryParse('${(jsonDecode(v) as Map)[cle] ?? ''}');
+    }
+  } catch (_) {}
+  final limite = DateTime.now().toUtc().subtract(_kDssSeanceMax);
+  for (final e in _dssLireJournal().whereType<Map>()) {
+    if (e['id'] != cle || e['duree_s'] != null || e['sans_fin'] == true) {
+      continue;
+    }
+    final debut = DateTime.tryParse('${e['date']}');
+    if (debut == null || debut.isBefore(limite)) continue;
+    if (fin != null && fin.isAfter(debut)) continue;
+    return true;
+  }
+  return false;
+}
+
 int dssJournalEnAttente() => _dssLireJournal()
     .whereType<Map>()
     .where((e) => e['debut_envoye'] != true)
@@ -372,8 +396,12 @@ class _DssChoix {
 
 /// Vrai si la connexion peut partir. Les PC de la rubrique « Privé » passent
 /// sans question.
-Future<bool> dssDemanderDossier(BuildContext context, String id) async {
+Future<bool> dssDemanderDossier(BuildContext context, String id,
+    {bool secondaire = false}) async {
   if (dssEstPrive(id)) return true;
+  // Caméra, fichiers, terminal… ouverts pendant une séance déjà notée sur ce PC :
+  // même intervention, pas de nouveau n° de dossier ni de nouvelle ligne au journal.
+  if (secondaire && dssSeanceEnCours(id)) return true;
   while (true) {
     if (!context.mounted) return false;
     final choix = await showDialog<_DssChoix>(

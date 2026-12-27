@@ -2623,7 +2623,13 @@ connect(BuildContext context, String id,
     String loginMethod = ''}) async {
   if (id == '') return;
   if (dssEstTechnicien() &&
-      !await dssDemanderDossier(context, id.replaceAll(' ', '').split('/').first)) {
+      !await dssDemanderDossier(
+          context, id.replaceAll(' ', '').split('/').first,
+          secondaire: isViewCamera ||
+              isFileTransfer ||
+              isTerminal ||
+              isTcpTunneling ||
+              isRDP)) {
     return;
   }
   if (!isDesktop || desktopType == DesktopType.main) {
