@@ -190,7 +190,7 @@ jobs:
         with:
           name: dss-publication
           path: publication
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
 
       - name: Transmettre les fichiers technicien (brouillon privé)
@@ -198,7 +198,7 @@ jobs:
         with:
           name: dss-technicien-prive
           path: prive
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
 
   signer:
