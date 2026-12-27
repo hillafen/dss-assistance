@@ -1,0 +1,32 @@
+#!/bin/bash
+# Relevé en lecture seule de dss-server-01 : ne modifie rien, n'affiche aucun secret
+# (pour /etc/dss, seulement les noms et les droits des fichiers).
+# Usage : sudo bash releve-serveur01.sh > ~/inventaire-serveur01.txt 2>&1
+t(){ echo; echo "===== $* ====="; }
+t Système; hostnamectl | sed -n '1,12p'; uptime; cat /etc/debian_version
+t "Services en marche"; systemctl list-units --type=service --state=running --no-pager --no-legend
+t "Services activés au démarrage"; systemctl list-unit-files --type=service --state=enabled --no-pager --no-legend
+t "Minuteurs (dernier et prochain passage)"; systemctl list-timers --all --no-pager
+t "Unités en échec"; systemctl --failed --no-pager --no-legend
+t "Ports en écoute"; ss -tulpnH
+t "Pare-feu UFW"; ufw status verbose
+t "Fail2ban"; fail2ban-client status 2>&1; fail2ban-client status sshd 2>&1 | sed -n '1,12p'
+t "Conteneurs Docker"; docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Status}}'; docker images --format '{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}'
+t "Unités DSS installées"; ls -l /etc/systemd/system | grep -i dss
+t "Scripts /usr/local/sbin"; ls -l /usr/local/sbin
+t "Fichiers /etc/dss (noms et droits seulement)"; ls -l /etc/dss
+t "Cron"; ls -l /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly 2>/dev/null
+for u in $(cut -d: -f1 /etc/passwd); do crontab -l -u "$u" 2>/dev/null | grep -v '^#' | sed "s/^/crontab $u: /"; done
+t "Comptes avec un shell"; awk -F: '$7 !~ /(nologin|false)$/ {print $1, $3, $7}' /etc/passwd
+t "Comptes système DSS"; getent passwd dssjournal
+t "Clés SSH autorisées (commentaires seulement)"; for f in /home/*/.ssh/authorized_keys /var/lib/dss-journal/.ssh/authorized_keys; do [ -f "$f" ] && awk -v f="$f" '{print f": "$NF}' "$f"; done
+t "sshd : réglages DSS"; cat /etc/ssh/sshd_config.d/*.conf 2>/dev/null
+t "Dernières connexions SSH réussies (30 jours)"; journalctl -u ssh --since -30d --no-pager -q | grep -E 'Accepted ' | awk '{print $1,$2,$3,$9,$11}' | tail -n 20
+t "Paquets installés à la main"; apt-mark showmanual | tr '\n' ' '; echo
+t "Mises à jour en attente"; apt list --upgradable 2>/dev/null | tail -n +2
+t "Redémarrage demandé ?"; ls -l /run/reboot-required 2>/dev/null || echo non
+t "Disque"; df -h /; du -sh /var/backups/dss /var/lib/dss-journal /var/lib/docker /var/log/journal 2>/dev/null
+t "Dernières exécutions des services DSS"
+for u in $(systemctl list-unit-files --no-legend 'dss-*' | awk '{print $1}' | grep '\.service$'); do
+  echo "--- $u"; journalctl -u "$u" --since -7d --no-pager -q -n 3 -o short-iso | cut -c1-200
+done
