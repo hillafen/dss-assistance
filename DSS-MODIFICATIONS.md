@@ -49,3 +49,4 @@ est celui des commits de la branche `dss` de ce dépôt.
 | 25/12/2026 | Liste blanche relue toutes les heures (au lieu d'une fois par jour), 15 min après une erreur | `src/dss_liste_blanche.rs` |
 | 25/12/2026 | Version 1.0.6 | `res/dss/version.txt` |
 | 27/12/2026 | Pendant une séance sur dossier, la caméra, les fichiers ou le terminal ouverts vers le même PC ne redemandent plus de n° de dossier (même intervention, pas de nouvelle ligne au journal) | `flutter/lib/common/widgets/dss_dossier.dart`, `flutter/lib/common.dart` |
+| 28/12/2026 | Version 1.0.7 | `res/dss/version.txt` |
